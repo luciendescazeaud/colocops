@@ -1,0 +1,16 @@
+{
+  "name": "bagneops-starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "node dev/server.mjs --demo",
+    "dev": "node dev/server.mjs",
+    "config:sync": "node dev/sync-config.mjs",
+    "browser:sync": "node dev/sync-browser.mjs",
+    "test": "node dev/sync-config.mjs --check && node dev/sync-browser.mjs --check && node dev/test.mjs"
+  }
+}

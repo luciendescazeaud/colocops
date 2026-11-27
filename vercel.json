@@ -1,0 +1,57 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/chat.js": {
+      "includeFiles": "context.md",
+      "maxDuration": 20
+    },
+    "api/state.js": {
+      "maxDuration": 10
+    },
+    "api/fix.js": {
+      "maxDuration": 20
+    },
+    "api/une.js": {
+      "includeFiles": "context.md",
+      "maxDuration": 20
+    },
+    "api/push.js": {
+      "maxDuration": 20
+    },
+    "api/cron.js": {
+      "maxDuration": 20
+    },
+    "api/swap.js": {
+      "maxDuration": 20
+    },
+    "api/shop.js": {
+      "maxDuration": 20
+    },
+    "api/gags.js": {
+      "maxDuration": 20
+    },
+    "api/household.js": {
+      "maxDuration": 40
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "0 16 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/fridge",
+      "destination": "/api/household?__vitrine_route=fridge"
+    },
+    {
+      "source": "/api/llm",
+      "destination": "/api/household?__vitrine_route=llm"
+    },
+    {
+      "source": "/api/receipt",
+      "destination": "/api/household?__vitrine_route=receipt"
+    }
+  ]
+}
