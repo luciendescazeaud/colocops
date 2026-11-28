@@ -47,7 +47,7 @@ Les installations déjà configurées dans le code peuvent garder le mode `COLOC
 
 Renseigne **LLM_API_URL**, **LLM_API_KEY** et **LLM_MODEL**. L’URL HTTPS est la base de l’API avant `/chat/completions`. Le fournisseur doit accepter les messages au format chat et les sorties JSON Schema. Pour lire les photos, sélectionne aussi un modèle qui accepte les images JPEG. Une seconde configuration est possible via les variables **LLM_FALLBACK_…**. Les quotas et conditions dépendent de ton fournisseur.
 
-Teste la configuration dans l’onglet Assistant avec « Teste les fournisseurs ». Avec ou sans LLM, l’application garde la saisie manuelle des tickets et les commandes courantes du chat. Une photo importée pour la lecture est transmise au fournisseur configuré. Seul le ticket relu et validé entre dans les comptes. Pour personnaliser le ton, édite `context.md` avec des exemples qui peuvent être envoyés au fournisseur.
+Teste la configuration dans l’onglet Assistant avec « Teste les fournisseurs ». Avec ou sans LLM, l’application garde la saisie manuelle des tickets et les commandes courantes du chat. Une photo importée pour la lecture est transmise au fournisseur configuré. Seul le ticket relu et validé entre dans les comptes. Le fichier `context.md` fournit les consignes génériques du template. Tout futur réglage du contexte propre à un foyer doit être fourni par sa configuration privée côté serveur.
 
 ### Activer les rappels
 
