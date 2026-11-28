@@ -5,7 +5,7 @@ import { pipe, hobj, checkCode, body, hasDb, currentWeek } from "../lib/db.js";
 import { seedEss } from "../lib/shop.js";
 import { owners } from "../lib/swap.js";
 import { sdbOwner } from "../lib/sdb.js";
-import { readGags } from "../lib/gags.js";
+import { isRetiredFeedEntry } from "../lib/feed.js";
 import { EVENING_SCRIPT } from "../lib/evening-redis.js";
 import { isActiveActi } from "../lib/actis.js";
 const parisMonth = () => parisDay().slice(0, 7);
@@ -60,7 +60,6 @@ async function handler(req, res) {
         ["HGETALL", "colocops:shop"],
         ["HGETALL", "colocops:ess"],
         ["HGETALL", "colocops:swaps"],
-        ["HGETALL", "colocops:gags"],
         ["HGETALL", "colocops:rent:" + parisMonth()],
         ["HGETALL", K(w) + ":react"],
         ["HGETALL", K(w) + ":cmt"],
@@ -72,7 +71,7 @@ async function handler(req, res) {
         ...(d ? [["HGETALL", DK(d)]] : [])
       ]);
       const cals = results.slice(0, calWeeks.length).map(hobj);
-      const [log, actis, votes, done, fixRaw, rsvps, pinned, shopRaw, essRaw, swapRaw, gagRaw, rentRaw, reactRaw, cmtRaw, adsRaw, swaplogRaw, pollsRaw, pvotesRaw, tripRaw, din] = results.slice(calWeeks.length);
+      const [log, actis, votes, done, fixRaw, rsvps, pinned, shopRaw, essRaw, swapRaw, rentRaw, reactRaw, cmtRaw, adsRaw, swaplogRaw, pollsRaw, pvotesRaw, tripRaw, din] = results.slice(calWeeks.length);
       const cal = sun ? { [w]: sundayCal(cals[0], cals[1]), ...(plan ? { [w + 1]: sundayCal(cals[1], cals[2]) } : {}) }
         : { [w]: cals[0], [w + 1]: cals[1] };
       const parse = s => { try { return JSON.parse(s); } catch { return null; } };
@@ -90,9 +89,11 @@ async function handler(req, res) {
       const a = Object.fromEntries(Object.entries(hobj(actis))
         .map(([id, raw]) => [id, parse(raw)]).filter(([, acti]) => isActiveActi(acti, today)));
       const active = id => Object.hasOwn(a, id);
+      const entries = (log || []).map(parse).filter(Boolean);
+      const retiredIds = new Set(entries.filter(isRetiredFeedEntry).map(e => `${e.t}-${e.p}`));
       return res.json({
         cal,
-        log: (log || []).map(parse).filter(Boolean),
+        log: entries.filter(e => !isRetiredFeedEntry(e)),
         actis: a,
         votes: Object.fromEntries(Object.entries(hobj(votes)).filter(([id]) => active(id))),
         rsvps: Object.fromEntries(Object.entries(hobj(rsvps)).filter(([key]) => active(key.split("|")[0]))),
@@ -101,15 +102,14 @@ async function handler(req, res) {
         shop: Object.values(hobj(shopRaw)).map(parse).filter(Boolean),
         ess: Object.values(ess).map(parse).filter(Boolean),
         swaps: readSwaps(swapRaw).filter(s => s.w >= w - 1),
-        gags: Object.values(readGags(gagRaw)).sort((x, y) => x.t - y.t),
         rent: { m: parisMonth(), paid: hobj(rentRaw) },
-        react: hobj(reactRaw),
+        react: Object.fromEntries(Object.entries(hobj(reactRaw)).filter(([key]) => !retiredIds.has(key.split("|")[0]))),
         ads: (adsRaw || []).map(parse).filter(a => a && a.t && a.p),
         swaplog: (swaplogRaw || []).map(parse).filter(Boolean),
         polls: Object.values(hobj(pollsRaw)).map(parse).filter(x => x && x.id).sort((a, b) => b.t - a.t).slice(0, 30),
         pvotes: hobj(pvotesRaw),
         trip: pj(tripRaw),
-        cmt: Object.entries(hobj(cmtRaw)).map(([id, txt]) => { const [eid, p, ts] = id.split("|"); return { id, eid, p: +p, ts: +ts, txt }; }).sort((x, y) => x.ts - y.ts),
+        cmt: Object.entries(hobj(cmtRaw)).filter(([key]) => !retiredIds.has(key.split("|")[0])).map(([id, txt]) => { const [eid, p, ts] = id.split("|"); return { id, eid, p: +p, ts: +ts, txt }; }).sort((x, y) => x.ts - y.ts),
         done: Object.fromEntries(Object.entries(hobj(done)).map(([k, v]) => [k, parse(v)]).filter(([, v]) => v)),
         dinner: d ? { d, s: Object.fromEntries(Object.entries(hobj(din)).filter(([p]) => /^[0-5]$/.test(p) && isPerson(+p))) } : null
       });

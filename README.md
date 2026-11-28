@@ -1,4 +1,4 @@
-# BagneOps Starter
+# ColocOps
 
 Une application mobile pour organiser sa coloc. La version de démo s’appelle **ColocOps**. Vous pouvez changer le nom, les membres, les tâches et la couleur en adaptant la configuration à votre propre logement.
 

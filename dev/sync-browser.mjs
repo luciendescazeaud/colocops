@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const shared = {
-  "swap": "swap", "sdb": "sdb", "gag": "gags", "evening": "evening", "badge": "badges",
+  "swap": "swap", "sdb": "sdb", "feed": "feed", "evening": "evening", "badge": "badges",
   "shop": "shop", "receipt": "receipt", "fridge": "fridge", "assistant": "assistant"
 };
 const index = new URL("../public/index.html", import.meta.url);

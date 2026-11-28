@@ -27,9 +27,6 @@
     "api/shop.js": {
       "maxDuration": 20
     },
-    "api/gags.js": {
-      "maxDuration": 20
-    },
     "api/household.js": {
       "maxDuration": 40
     },

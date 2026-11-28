@@ -9,10 +9,11 @@ import { context, chat, hasKey } from "../lib/llm.js";
 import { tasksOf } from "../lib/swap.js";
 import { sdbOwner, sdbOf } from "../lib/sdb.js";
 import { badgesFor } from "../lib/badges.js";
-import { readGags, gagsPrompt } from "../lib/gags.js";
+import { isRetiredFeedEntry } from "../lib/feed.js";
 import { isActiveActi } from "../lib/actis.js";
 
 const mod = (a, n) => ((a % n) + n) % n;
+const EDITION_VERSION = 6;
 const parse = s => { try { return JSON.parse(s); } catch { return null; } };
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 
@@ -46,10 +47,10 @@ async function gather(date, kind) {
   // Le dimanche soir : bilan de la semaine terminée samedi, puis planning déjà commencé dimanche.
   const w = weekForDate(date) - (kind === "dimanche" ? 1 : 0);
   const K = `colocops:w:${w}`;
-  const [previousCal, cal, log, done, fix, actis, swapRaw, gagRaw, essRaw, reactRaw, shopRaw, cmtRaw] = await pipe([
-    ["HGETALL", `colocops:w:${w - 1}:cal`], ["HGETALL", K + ":cal"], ["LRANGE", K + ":log", 0, 199], ["HGETALL", K + ":done"], ["HGETALL", "colocops:fix"], ["HGETALL", "colocops:actis"], ["HGETALL", "colocops:swaps"], ["HGETALL", "colocops:gags"], ["HGETALL", "colocops:ess"], ["HGETALL", K + ":react"], ["HGETALL", "colocops:shop"], ["HGETALL", K + ":cmt"]
+  const [previousCal, cal, log, done, fix, actis, swapRaw, essRaw, reactRaw, shopRaw, cmtRaw] = await pipe([
+    ["HGETALL", `colocops:w:${w - 1}:cal`], ["HGETALL", K + ":cal"], ["LRANGE", K + ":log", 0, 199], ["HGETALL", K + ":done"], ["HGETALL", "colocops:fix"], ["HGETALL", "colocops:actis"], ["HGETALL", "colocops:swaps"], ["HGETALL", "colocops:ess"], ["HGETALL", K + ":react"], ["HGETALL", "colocops:shop"], ["HGETALL", K + ":cmt"]
   ]);
-  const C = sundayCal(hobj(previousCal), hobj(cal)), L = (log || []).map(parse).filter(Boolean), D = hobj(done);
+  const C = sundayCal(hobj(previousCal), hobj(cal)), L = (log || []).map(parse).filter(e => e && !isRetiredFeedEntry(e)), D = hobj(done);
   const F = Object.values(hobj(fix)).map(parse).filter(x => x && x.status !== "done");
   const today = parisDate();
   const A = Object.values(hobj(actis)).map(parse).filter(a => isActiveActi(a, today));
@@ -91,10 +92,10 @@ async function gather(date, kind) {
   const bctx = { tasks: L.filter(e => e.kind === "task"), log: L, done: Object.fromEntries(Object.entries(D).map(([k, v]) => [k, parse(v)])),
     sdbOf: p => sdbOf(p, w), present: p => [0, 1, 2, 3, 4, 5, 6].filter(d => (C[`${p}|${d}`] || "").includes("L")).length,
     filledAll: p => [0, 1, 2, 3, 4, 5, 6].every(d => C[`${p}|${d}`]), fix: allFix, shop: shopList, react: R,
-    cmt: Object.keys(hobj(cmtRaw)).map(k => ({ p: +k.split("|")[1] })), gags: Object.values(readGags(gagRaw)), rentTs: () => 0, dom: () => 31,
+    cmt: Object.keys(hobj(cmtRaw)).map(k => ({ p: +k.split("|")[1] })), rentTs: () => 0, dom: () => 31,
     swaps: SW, w, inW };
   faits.badges = PEOPLE.map((n, p) => ({ n, b: badgesFor(p, bctx).map(b => `${b[1]} ${b[2]}`) })).filter(x => x.b.length);
-  return { w, people, sdb, faits, essBox, gags: readGags(gagRaw), plaintes, fix: F.slice(0, 6).map(x => `${x.emoji || ""} ${x.title} (${x.room})`), actis: A.slice(0, 4).map(a => clean(a.txt, 80)) };
+  return { w, people, sdb, faits, essBox, plaintes, fix: F.slice(0, 6).map(x => `${x.emoji || ""} ${x.title} (${x.room})`), actis: A.slice(0, 4).map(a => clean(a.txt, 80)) };
 }
 
 function digest(g, kind) {
@@ -118,7 +119,7 @@ function digest(g, kind) {
 async function askAI(g, kind, slot) {
   const { people: PEOPLE, peopleIds } = getHousehold();
   const KEYS = peopleIds.map(p => "m" + p);
-  const sys = `${context()}${gagsPrompt(g.gags)}
+  const sys = `${context()}
 
 ## Ta mission : rédiger « Les actus de la coloc »
 Section d’actus interne de la coloc, ton corporate / LinkedIn absurde, dans une appli de fausse startup. Tutoiement collectif possible.
@@ -133,11 +134,11 @@ Format :
 - "chapo" : 1 à 2 phrases.
 - "articles" : exactement 3 brèves {titre, texte, emoji}, texte de 1 à 3 phrases chacune. Choisis un seul emoji qui illustre le sujet (ex. ⛷️ pour un week-end au ski) dans le champ "emoji" et garde le titre en texte seul. S'il reste des éléments « À réparer / à ranger », une des brèves en met un en avant avec une incitation drôle à s'en occuper (gloire éternelle, promotion fictive, badge imaginaire…), sans accuser personne. ${kind === "dimanche" ? "Une des brèves annonce le planning commencé ce dimanche (les postes du planning commencé ce dimanche dans le bilan fourni)." : ""}
 - "statuts" : une phrase par personne sans répéter son prénom. Utilise les clés ${KEYS.join(", ")} dans l’ordre des personnes ci-dessous.
-- "pubs" : 1 ou 2 NOUVELLES fausses publicités plein écran pour l'app, inventées (marques fictives uniquement, jamais une vraie marque), drôles, tirées du lore, des vannes corpo et des sujets de cette édition : {emoji (un seul), titre (max 45 caractères), texte (max 160 caractères), bouton (max 24 caractères, appel à l'action absurde)}. Ex. : {emoji "👟", titre "ChaussuRack™ Pro Max", texte "Rangez 20 paires en 3 secondes. Seulement 4 versements de 0 €.", bouton "JE VEUX RANGER"}.
+- "pubs" : 1 ou 2 NOUVELLES fausses publicités plein écran pour l'app, inventées (marques fictives uniquement, jamais une vraie marque), drôles, tirées des sujets de cette édition : {emoji (un seul), titre (max 45 caractères), texte (max 160 caractères), bouton (max 24 caractères, appel à l'action absurde)}. Ex. : {emoji "👟", titre "ChaussuRack™ Pro Max", texte "Rangez 20 paires en 3 secondes. Seulement 4 versements de 0 €.", bouton "JE VEUX RANGER"}.
 - "emojis" : pour chaque essentiel de la liste « Essentiels sans emoji » des données, {id, emoji} avec un seul emoji qui représente l'objet. Tableau vide si la liste est vide.
 - "recap" : ${kind === "dimanche" ? `le « Conseil d'administration » du dimanche : {awards: 2 ou 3 prix absurdes {titre (max 40 car.), qui (prénom d’un coloc), pourquoi (max 90 car., appuyé sur les faits ou le lore)}, citation (une phrase culte de la semaine, inventée ou tirée du lore, attribuée à un coloc, max 120 car.), okr (défi collectif drôle et faisable pour la semaine qui commence, max 110 car.), appel (une phrase qui donne envie de remplir ses soirs et de proposer une acti cette semaine, max 140 car.)}. Les chiffres et noms du bilan viennent des données, ne les invente pas.` : "objet vide {}."}
-- "sondage" : ${pollTone(slot) === "serieux" ? "un sondage SÉRIEUX et utile pour la coloc (date d'une acti, choix pratique, organisation de la semaine qui vient), appuyé sur les données" : "un sondage DRÔLE tiré du lore et des vannes corpo (ex. « Qui annulera l'acti en premier ? »)"} : {question (max 100 caractères), options : 2 à 4 réponses courtes (max 40 caractères chacune)}.
-- "suggestions" : 4 à 6 questions courtes (max 45 caractères) qu’un coloc pourrait poser à Assistant, tirées des sujets de cette édition et du lore, drôles (ex. « Une idée d'acti ? », « Fais une vanne sur quelqu'un »). Jamais « C’est qui cette semaine ? ».
+- "sondage" : ${pollTone(slot) === "serieux" ? "un sondage SÉRIEUX et utile pour la coloc (date d'une acti, choix pratique, organisation de la semaine qui vient), appuyé sur les données" : "un sondage DRÔLE inspiré des sujets de la coloc (ex. « Qui annulera l'acti en premier ? »)"} : {question (max 100 caractères), options : 2 à 4 réponses courtes (max 40 caractères chacune)}.
+- "suggestions" : 4 à 6 questions courtes (max 45 caractères) qu’un coloc pourrait poser à Assistant, tirées des sujets de cette édition et du lore, drôles (ex. « Une idée d'acti ? », « Quel soir on dîne ensemble ? »). Jamais « C’est qui cette semaine ? ».
 Aucun employé de la semaine ni chiffre vedette.
 
 ## Données de la semaine
@@ -257,7 +258,7 @@ async function handler(req, res) {
     const slot = lastSlot();
     const [raw] = await pipe([["GET", "colocops:une"]]);
     const saved = parse(raw);
-    const cur = saved && saved.version === 5 ? saved : null;
+    const cur = saved && saved.version === EDITION_VERSION ? saved : null;
     if (cur && cur.slot === slot.id) return res.json({ une: cur });
 
     // Une seule régénération à la fois (et pas plus d'une tentative toutes les 10 min si le fournisseur IA échoue)
@@ -273,7 +274,7 @@ async function handler(req, res) {
       if (q <= DAILY) { try { data = await askAI(g, slot.kind, slot); } catch { data = null; } }
     }
     if (data) {
-      const une = { version: 5, slot: slot.id, kind: slot.kind, date: slot.date, t: Date.now(), src: "ai", data };
+      const une = { version: EDITION_VERSION, slot: slot.id, kind: slot.kind, date: slot.date, t: Date.now(), src: "ai", data };
       const extra = [];
       // Les nouvelles pubs s'ajoutent aux anciennes (40 max, les plus vieilles sortent)
       for (const a of data.pubs || []) extra.push(["LPUSH", "colocops:ads", JSON.stringify({ id: `${slot.id}-${extra.length}`, at: Date.now(), ...a })]);

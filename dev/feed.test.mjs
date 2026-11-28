@@ -65,4 +65,19 @@ test('réactions (une par personne), commentaires, anti-spam, suppression de ses
   assert.equal((await call({ a: 'pclose', w, p: 0, id: poll.id })).statusCode, 403);
   await call({ a: 'pclose', w, p: 1, id: poll.id });
   assert.equal((await call({ a: 'pvote', w, p: 4, id: poll.id, o: 0 })).body.error, 'closed');
+  const time = Date.now() - 10;
+  const retired = { t:time, p:2, kind:'gag', txt:'Une ancienne vanne enregistrée' };
+  const badge = { t:time + 1, p:2, kind:'badge', txt:'A débloqué le badge Gardien du lore' };
+  const archivedId = [retired.t, retired.p].join('-');
+  const logKey = `colocops:w:${w}:log`;
+  db.get(logKey).push(JSON.stringify(retired), JSON.stringify(badge));
+  db.get(`colocops:w:${w}:react`).set(archivedId + '|0', 'bravo');
+  db.get(`colocops:w:${w}:cmt`).set(archivedId + '|1|' + time, 'Un ancien commentaire');
+  st = (await call(null, { w:String(w) })).body;
+  assert.ok(st.log.some(entry => entry.txt.includes('Masterclass')));
+  assert.ok(st.log.every(entry => entry.t !== retired.t && entry.t !== badge.t));
+  assert.equal(st.react[archivedId + '|0'], undefined);
+  assert.ok(st.cmt.every(comment => comment.eid !== archivedId));
+  assert.equal(Object.hasOwn(st, 'gags'), false);
+
 });

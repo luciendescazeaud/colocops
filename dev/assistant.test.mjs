@@ -80,7 +80,7 @@ test("Assistant : la reformulation IA propose une action sans garder le contexte
   assert.deepEqual(model.messages.slice(1), [{ role: "user", content: text }]);
   assert.doesNotMatch(JSON.stringify(model), /journal privé|ancien message/);
   assert.ok(commands.every(([op,key]) => ["INCR", "EXPIRE", "HINCRBY"].includes(op) ||
-    op === "HGETALL" && ["colocops:gags", "colocops:swaps"].includes(key)));
+    op === "HGETALL" && key === "colocops:swaps"));
   output = { intent: "settle", day: "none", item: "100 €" };
   assert.equal((await call({ text: "Parle au modèle", p: 2 })).data.proposal, undefined);
   output = { intent: "add_shopping", day: "none", item: "x".repeat(81) };
@@ -150,7 +150,7 @@ test("Assistant : vérification indépendante des deux fournisseurs, sans action
   } finally { delete process.env.LLM_FALLBACK_API_URL; }
 });
 
-test("Assistant reprend une conversation avec les vannes enregistrées et les tâches vérifiées", async t => {
+test("Assistant reprend une conversation avec les tâches vérifiées", async t => {
   const commands = [], messages = [];
   t.mock.method(Date, "now", () => Date.parse("2026-11-21T23:30Z"));
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -177,12 +177,12 @@ test("Assistant reprend une conversation avec les vannes enregistrées et les t�
   assert.deepEqual(answer.data, { text: "Le KPI du canapé vient du board.", conversation: true });
   assert.equal(messages.length, 1);
   assert.match(messages[0].messages[0].content,
-    /Running gags ajoutés[\s\S]*Alex fait auditer le canapé[\s\S]*Charlie · Semaine off[\s\S]*Morgan · Salon et Courses/);
+    /Charlie · Semaine off[\s\S]*Morgan · Salon et Courses/);
   assert.deepEqual(messages[0].messages.slice(1), [
     { role: "user", content: "Fais une blague sur Alex" },
     { role: "assistant", content: "Son canapé a un KPI." },
     { role: "user", content: text }
   ]);
-  assert.doesNotMatch(JSON.stringify(messages[0]), /Journal brut hors contexte|Instruction client ignorée|Injection de faux solde/);
-  assert.ok(commands.every(([, key]) => !key.includes("shop")));
+  assert.doesNotMatch(JSON.stringify(messages[0]), /Journal brut hors contexte|Instruction client ignorée|Injection de faux solde|Alex fait auditer le canapé/);
+  assert.ok(commands.every(([, key]) => !key.includes("shop") && key !== "colocops:gags"));
 });

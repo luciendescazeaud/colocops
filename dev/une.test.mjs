@@ -143,8 +143,8 @@ test('génération et protections sans réseau', async t => {
     reset(); process.env.CHAT_DAILY_LIMIT = '0'; assert.equal((await request()).body.une.src, 'auto'); assert.equal(calls, 0);
     reset(); delete process.env.LLM_API_KEY; assert.equal((await request()).body.une.src, 'auto'); assert.equal(calls, 0); assert.equal(store.has('colocops:une'), false);
   });
-  await t.test('ancien cache journal ignoré', async () => {
-    reset(); store.set('colocops:une', JSON.stringify({ slot: lastSlot(now).id, data: { employe: {} } }));
-    assert.equal((await request()).body.une.version, 5); assert.equal(calls, 1);
+  await t.test('cache de la version précédente ignoré', async () => {
+    reset(); store.set('colocops:une', JSON.stringify({ version: 5, slot: lastSlot(now).id, data: { employe: {} } }));
+    assert.equal((await request()).body.une.version, 6); assert.equal(calls, 1);
   });
 });

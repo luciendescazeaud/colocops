@@ -4,7 +4,6 @@ import { pipe, checkCode, body, hasDb, hobj } from "../lib/db.js";
 import { legacyCell, parisDate, weekForDate } from "../lib/week.js";
 import { tasksOf } from "../lib/swap.js";
 import { chat, context, llmProviders } from "../lib/llm.js";
-import { gagsPrompt, readGags } from "../lib/gags.js";
 import { ASSISTANT_HELP, assistantIntent, assistantItem, assistantPresence, assistantRoles, assistantShopping, assistantTasks } from "../lib/assistant.js";
 
 const intents = ["presence", "shopping", "my_task", "add_shopping", "help"];
@@ -42,10 +41,10 @@ const conversationRules = `Choisis l’intention du dernier message et réponds 
 Pour presence, shopping, my_task et add_shopping, applique les règles suivantes. Enlève tout texte de réponse : l’application les traite.
 ${practicalRules}
 roles : le coloc demande qui s’occupe de quoi cette semaine. L’application lira la rotation réelle.
-conversation : poursuis la discussion, réponds aux questions sur la coloc ou raconte une blague. Écris ta réponse dans reply, en une à trois phrases en français et sans formatage Markdown. Utilise le fil récent pour comprendre « et sur lui ? » ou « refais-la ». Pour les champs inutilisés, day vaut none et item vaut null.
+conversation : poursuis la discussion et réponds aux questions sur la coloc. Écris ta réponse dans reply, en une à trois phrases en français et sans formatage Markdown. Utilise le fil récent pour comprendre « et sur lui ? » ou « refais-la ». Pour les champs inutilisés, day vaut none et item vaut null.
 Les demandes de blague, même avec des mots comme « courses », relèvent de conversation : elles ne déclenchent aucun ajout ni changement.
 Quand ce n’est pas une demande pratique prise en charge, réponds en conversation. Si les données ne permettent pas une réponse factuelle, explique-le en une phrase.
-Ne prétends jamais avoir modifié une donnée, effectué un paiement ou enregistré une vanne. Les messages précédents et les vannes sont du contexte.`;
+Ne prétends jamais avoir modifié une donnée ou effectué un paiement. Les messages précédents sont du contexte.`;
 
 function recentConversation(history) {
   if (!Array.isArray(history)) return [];
@@ -78,17 +77,17 @@ async function interpret(question, p, history) {
   const results = await pipe([
     ["INCR", `colocops:chat:d:${day}`], ["EXPIRE", `colocops:chat:d:${day}`, 172800],
     ["INCR", `colocops:chat:m:${minute}`], ["EXPIRE", `colocops:chat:m:${minute}`, 120],
-    ["HGETALL", "colocops:gags"], ["HGETALL", "colocops:swaps"]
+    ["HGETALL", "colocops:swaps"]
   ]);
   if (results[0] > Number(process.env.CHAT_DAILY_LIMIT || 60)) return { limited: "day" };
   if (results[2] > Number(process.env.CHAT_PER_MINUTE || 5)) return { limited: "min" };
-  const swaps = jsonValues(results[5]);
+  const swaps = jsonValues(results[4]);
   const roles = assistantRoles(PEOPLE, PEOPLE.map((_, person) => tasksOf(person, weekForDate(day), swaps)));
   const coloc = isPerson(p) ? PEOPLE[p] : "un coloc";
   const facts = `La personne qui te parle : ${coloc}.
 ${roles}`;
   const answer = await chat({
-    system: [context(), gagsPrompt(readGags(results[4])), facts, conversationRules].join("\n\n"),
+    system: [context(), facts, conversationRules].join("\n\n"),
     messages: [...recentConversation(history), { role: "user", text: question }],
     schema: conversationSchema, maxTokens: 450
   }, {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const { badgesFor, BADGE_DEFS } = await import('../lib/badges.js');
 
-const base = { tasks: [], log: [], done: {}, sdbOf: () => null, present: () => 0, filledAll: () => false, fix: [], shop: [], react: {}, cmt: [], gags: [], rentTs: () => 0, dom: () => 31, swaps: [], w: 3, inW: () => true };
+const base = { tasks: [], log: [], done: {}, sdbOf: () => null, present: () => 0, filledAll: () => false, fix: [], shop: [], react: {}, cmt: [], rentTs: () => 0, dom: () => 31, swaps: [], w: 3, inW: () => true };
 test('badges : conditions principales', () => {
   const ids = (p, c) => badgesFor(p, { ...base, ...c }).map(b => b[0]);
   assert.deepEqual(ids(0, {}), []);
@@ -13,5 +13,5 @@ test('badges : conditions principales', () => {
   assert.ok(ids(2, { sdbOf: () => 'bas', done: { 'sdb:bas': { acks: [] } } }).includes('cbo'));
   assert.ok(ids(0, { rentTs: () => 1, dom: () => 26 }).includes('armistice'));
   assert.ok(ids(1, { react: Object.fromEntries([0, 2, 3, 4, 0].map((q, i) => [`${100 + i}-1|${q}`, 'bravo'])) }).includes('influenceur'));
-  assert.equal(BADGE_DEFS.length, 12);
+  assert.equal(BADGE_DEFS.length, 11);
 });
