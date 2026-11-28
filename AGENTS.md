@@ -2,7 +2,7 @@
 
 ## À chaque reprise
 
-Lis le README et vérifie la branche et les changements avec `git status --short --branch` et `git log -5 --oneline`. Pour un lot vérifié, indique la révision, les tests effectués, le résultat et la première action suivante. Mets le README à jour si la prise en main ou la configuration change.
+Pour reprendre le développement du template, lis [REPRISE.md](REPRISE.md) et le [README](README.md), puis vérifie `git status --short --branch` et `git log -5 --oneline`. Après un lot vérifié ou un arrêt, note dans la passation la révision, les modifications en cours, les tests effectués et la première action suivante. Mets le README à jour si la prise en main ou la configuration change.
 
 Garde les exemples fictifs. Les réglages saisis à l’installation vivent dans la base dédiée. Les codes et les clés vivent dans les variables serveur et le contexte spécifique au foyer reste dans sa configuration privée. Un module facultatif se charge uniquement quand sa configuration est présente. Le navigateur reçoit uniquement les paramètres publics dont il a besoin.
 
