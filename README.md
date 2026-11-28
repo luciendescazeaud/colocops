@@ -27,13 +27,15 @@ Ce parcours demande une installation avec sa propre base. Ensuite, les membres f
 1. Sur GitHub, crée une copie via **Use this template → Create a new repository**.
 2. Importe la copie dans **Vercel**, avec le préréglage **Other**. Le dossier publié `public/` est configuré.
 3. Connecte une base **Upstash Redis neuve et dédiée** via `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`.
-4. Renseigne `COLOC_SETUP_TOKEN` dans les variables serveur, avec une valeur aléatoire d’au moins 24 caractères au format URL-safe. Redéploie.
+4. Renseigne `COLOC_SETUP_TOKEN` dans les variables serveur, avec une valeur aléatoire d’au moins 24 caractères faite de lettres, de chiffres, de `-` et de `_`. Pour en générer une, lance `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`. Redéploie.
 5. Donne à la personne qui organise la coloc le lien `https://ton-site.example/start.html#creer=TON_JETON`. Elle configure l’espace et copie le lien personnel de chaque membre. Conserve le lien d’installation pour retrouver le profil organisateur.
 6. Chaque invité ouvre son lien pour rejoindre son profil. Sur iPhone, il peut ensuite ajouter le site à l’écran d’accueil.
 
 Les liens donnent accès à un profil. Partage chaque lien uniquement avec la personne concernée. L’ordre des membres et les réglages initiaux sont fixés à la création de cette version. La page **Inviter tes colocs** permet à l’organisateur de retrouver les liens et les étapes du démarrage. Le suivi garde des horodatages et des numéros de profils dans la base de la coloc.
 
-Pour vérifier l’installation avec deux sessions et des services simulés, lance `npm run dev:onboarding` et ouvre le lien affiché. Choisis un défi, crée une coloc et ouvre le lien d’un membre dans une fenêtre de navigation privée. Le serveur de test repart à zéro à chaque arrêt.
+Si un réglage manque ou si le jeton est mal formé, l’accueil et le lien d’installation affichent **Installation à terminer** avec la variable à corriger. La démo reste accessible.
+
+Pour vérifier l’installation avec deux sessions et des services simulés, lance `npm run dev:onboarding` et ouvre le lien affiché. Choisis un défi, crée une coloc et ouvre le lien d’un membre dans une fenêtre de navigation privée. Le serveur de test repart à zéro à chaque arrêt. Pour voir le message d’un jeton mal formé, lance `COLOC_SETUP_TOKEN=trop-court npm run dev`.
 
 ## Personnaliser la copie Git
 

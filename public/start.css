@@ -66,3 +66,9 @@ details summary { min-height: 44px; cursor: pointer; line-height: 44px; }
 .stats { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin: 0; font-size: 14px; }
 .stats dd { margin: 0; }
 [hidden] { display: none !important; }
+.checklist { display: grid; gap: 12px; margin: 22px 0 0; padding-left: 22px; }
+.checklist li { line-height: 1.5; }
+.checklist strong, .checklist span { display: block; }
+.checklist span { margin-top: 3px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+.panel > .hint { margin-top: 16px; }
+code { font-size: .92em; overflow-wrap: anywhere; }

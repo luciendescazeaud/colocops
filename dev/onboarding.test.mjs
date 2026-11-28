@@ -100,3 +100,25 @@ test("installation, liens personnels et étapes mesurées sur trois membres", as
     assert.equal(milestones[type][1], null);
   }
 });
+
+test("un jeton d’installation mal formé indique le réglage à corriger", async t => {
+  process.env.KV_REST_API_URL ||= "https://redis.invalid";
+  process.env.KV_REST_API_TOKEN ||= "test";
+  t.after(() => delete process.env.COLOC_SETUP_TOKEN);
+  const { default: setup } = await import("../api/setup.js");
+  const { default: state } = await import("../api/state.js");
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("aucun appel à la base attendu"); });
+  const request = (api, payload) => api({ method: payload ? "POST" : "GET", headers: {}, body: payload, query: {} }, {
+    statusCode: 200, setHeader() {}, status(code) { this.statusCode = code; return this; },
+    json(data) { return { code: this.statusCode, data }; }
+  });
+
+  for (const token of ["trop-court", "jeton avec espaces et accents é 0123456789"]) {
+    process.env.COLOC_SETUP_TOKEN = token;
+    assert.deepEqual(await request(setup), { code: 503, data: { status: "unavailable", problems: ["setup_token"] } });
+    assert.equal((await request(setup, { action: "start", secret: token })).code, 503);
+    assert.deepEqual((await request(state)).data, { error: "setup_unavailable", problems: ["setup_token"] });
+  }
+  delete process.env.COLOC_SETUP_TOKEN;
+  assert.deepEqual((await request(setup)).data, { status: "legacy" });
+});

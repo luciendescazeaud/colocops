@@ -1,7 +1,7 @@
-import { body, hasDb, currentWeek } from "../lib/db.js";
+import { body, currentWeek } from "../lib/db.js";
 import { makeSetupConfig } from "../public/setup-model.mjs";
 import { createWorkspace, matchesSecret, memberFor, readMilestones, readWorkspace,
-  recordMilestone, setupSecret, signedToken, validWorkspaceId } from "../lib/workspaces.js";
+  recordMilestone, setupProblems, setupSecret, signedToken, validWorkspaceId } from "../lib/workspaces.js";
 
 const sessionResponse = (record, member) => ({
   status: "ready", config: record.config, member, token: signedToken(record, "session", member)
@@ -17,8 +17,9 @@ export default async function setup(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   if (!["GET", "POST"].includes(req.method)) return res.status(405).json({ error: "method" });
   if (!process.env.COLOC_SETUP_TOKEN) return res.json({ status: "legacy" });
+  const problems = setupProblems();
+  if (problems.length) return res.status(503).json({ status: "unavailable", problems });
   const secret = setupSecret();
-  if (!secret || !hasDb()) return res.status(503).json({ status: "unavailable" });
   try {
     const record = await readWorkspace();
     const member = memberFor(record, req.headers?.["x-coloc-code"], "session");

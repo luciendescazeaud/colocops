@@ -243,10 +243,36 @@ async function showInvites(created = false) {
     };
 }
 
+const PROBLEMS = {
+  setup_token: {
+    title: "Le jeton d’installation est mal formé",
+    fix: "Dans les variables serveur, remplace COLOC_SETUP_TOKEN par une valeur aléatoire d’au moins 24 caractères, faite uniquement de lettres, de chiffres, de tirets (-) et de soulignés (_)."
+  },
+  database: {
+    title: "La base de la coloc n’est pas reliée",
+    fix: "Dans les variables serveur, renseigne UPSTASH_REDIS_REST_URL et UPSTASH_REDIS_REST_TOKEN avec une base Upstash Redis dédiée à cette coloc."
+  }
+};
+
+function showConfigProblem(problems) {
+  const known = problems.filter(code => PROBLEMS[code]);
+  const items = known.length ? known.map(code => `<li><strong>${esc(PROBLEMS[code].title)}</strong>
+    <span>${esc(PROBLEMS[code].fix)}</span></li>`).join("") : "";
+  const relink = known.includes("setup_token")
+    ? `<p class="hint">Le lien d’installation reprend ce jeton : après le changement, partage <code>/start.html#creer=NOUVEAU_JETON</code>.</p>` : "";
+  screen("Installation à terminer",
+    invitation ? "Cette coloc n’est pas encore prête. Transmets ce message à la personne qui l’a installée."
+      : "L’espace partagé ne peut pas démarrer tant que ces réglages du serveur ne sont pas corrigés.",
+    `${items ? `<ol class="checklist">${items}</ol>` : ""}
+    <p class="hint">Après la correction, redéploie le site puis rouvre ce lien. La démo reste disponible en attendant.</p>${relink}
+    <div class="actions">${link("Essayer la démo", sampleLink, true)}</div>`, { focus:false });
+}
+
 async function start() {
+  const state = await setupRequest();
+  if (state.status === "unavailable" && Array.isArray(state.problems)) { showConfigProblem(state.problems); return; }
   if (invitation) { await showGuest(); return; }
   if (params.has("inviter")) { await showInvites(); return; }
-  const state = await setupRequest();
   if (installer) {
     screen("Configure ta coloc", "Commence par un usage, puis ajoute tes colocs. Tu pourras leur envoyer leur lien en quelques minutes.",
       `<div class="actions">${button("Créer ma coloc", 'id="create" class="primary"')}${link("Essayer la démo", sampleLink)}</div>`, { focus:false });
