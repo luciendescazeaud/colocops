@@ -1,4 +1,5 @@
-import { isPerson } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { isPerson } from "../lib/workspace-context.js";
 // « À réparer / à ranger » : liste partagée et permanente (hash colocops:fix, id → JSON).
 // POST {a:"add", p, txt} → le fournisseur IA en fait une fiche propre (repli mots-clés) ;
 // POST {a:"status", p, id, s:"todo"|"proprio"|"done"} ; POST {a:"del", p, id}.
@@ -59,7 +60,7 @@ Réponds uniquement avec le JSON demandé.`;
   };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!hasDb()) return res.status(503).json({ error: "nodb" });
@@ -110,3 +111,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: String(err && err.message || err) });
   }
 }
+
+export default workspaceRoute(handler);

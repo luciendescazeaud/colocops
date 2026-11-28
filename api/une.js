@@ -1,4 +1,5 @@
-import { PEOPLE, PEOPLE_IDS, PERSON_COUNT, TASK_NAMES as TASKS, TASK_ROLES as ROLES, TEAM_AUTHOR } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { getHousehold } from "../lib/workspace-context.js";
 import { weekForDate, sundayCal, weekStartMs, parisDate } from "../lib/week.js";
 // Les actus de la coloc : section satirique régénérée par l’IA à 3 créneaux (heure de Paris) :
 // dimanche 20 h (bilan + nouveau planning), mercredi 8 h, samedi 8 h.
@@ -6,12 +7,11 @@ import { weekForDate, sundayCal, weekStartMs, parisDate } from "../lib/week.js";
 import { pipe, hobj, checkCode, hasDb } from "../lib/db.js";
 import { context, chat, hasKey } from "../lib/llm.js";
 import { tasksOf } from "../lib/swap.js";
-import { SDB, sdbOwner, sdbOf } from "../lib/sdb.js";
+import { sdbOwner, sdbOf } from "../lib/sdb.js";
 import { badgesFor } from "../lib/badges.js";
 import { readGags, gagsPrompt } from "../lib/gags.js";
 import { isActiveActi } from "../lib/actis.js";
 
-const KEYS = PEOPLE_IDS.map(p => "m" + p);
 const mod = (a, n) => ((a % n) + n) % n;
 const parse = s => { try { return JSON.parse(s); } catch { return null; } };
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
@@ -42,6 +42,7 @@ export function lastSlot(now = Date.now()) {
 // ---- Données de la semaine (résumé envoyé à le fournisseur IA, rien de sensible)
 // Le bilan reste celui de la semaine du créneau, même si la première ouverture est lundi.
 async function gather(date, kind) {
+  const { people: PEOPLE, taskNames: TASKS, taskRoles: ROLES, bathrooms: SDB } = getHousehold();
   // Le dimanche soir : bilan de la semaine terminée samedi, puis planning déjà commencé dimanche.
   const w = weekForDate(date) - (kind === "dimanche" ? 1 : 0);
   const K = `colocops:w:${w}`;
@@ -115,6 +116,8 @@ function digest(g, kind) {
 }
 
 async function askAI(g, kind, slot) {
+  const { people: PEOPLE, peopleIds } = getHousehold();
+  const KEYS = peopleIds.map(p => "m" + p);
   const sys = `${context()}${gagsPrompt(g.gags)}
 
 ## Ta mission : rédiger « Les actus de la coloc »
@@ -201,7 +204,7 @@ async function postPoll(slot, data) {
   const sd = (data && data.sondage) || { q: pick[0], o: pick[1] };
   const t = Date.now(), id = `ia-${slot.id.replace(/[^0-9a-z]/gi, "").toLowerCase()}`, K = `colocops:w:${weekForDate(slot.date)}:log`;
   await pipe([["HSET", "colocops:polls", id, JSON.stringify({ id, q: sd.q, o: sd.o, by: null, src: data && data.sondage ? "ai" : "auto", tone, t })],
-    ["LPUSH", K, JSON.stringify({ t, p: TEAM_AUTHOR, kind: "poll", txt: `🗳️ Sondage du board : « ${sd.q} »`, to: null })], ["LTRIM", K, 0, 199], ["EXPIRE", K, 60 * 864e2]]);
+    ["LPUSH", K, JSON.stringify({ t, p: getHousehold().teamAuthor, kind: "poll", txt: `🗳️ Sondage du board : « ${sd.q} »`, to: null })], ["LTRIM", K, 0, 199], ["EXPIRE", K, 60 * 864e2]]);
 }
 
 // Récap du dimanche : faits exacts + textes (le fournisseur IA, sinon repli local drôle)
@@ -209,7 +212,7 @@ const RECAP_CITATIONS = ["« La réunion aurait pu être une éponge. »", "« L
 const RECAP_OKR = ["Zéro thé de plus de 48 h en circulation.", "Un dîner des +1 avec au moins trois invités.", "Retrouver le canapé sous les sacs avant mercredi.", "Une semaine sans carton dans la poubelle normale.", "Remplir le planning avant lundi soir."];
 function recapFrom(o, g) {
   const f = g.faits, ok = o && typeof o === "object";
-  const awards = ok && Array.isArray(o.awards) ? o.awards.slice(0, 3).map(a => ({ titre: clean(a && a.titre, 40), qui: PEOPLE.includes(a && a.qui) ? a.qui : "", pourquoi: clean(a && a.pourquoi, 90) })).filter(a => a.titre && a.qui && a.pourquoi) : [];
+  const awards = ok && Array.isArray(o.awards) ? o.awards.slice(0, 3).map(a => ({ titre: clean(a && a.titre, 40), qui: getHousehold().people.includes(a && a.qui) ? a.qui : "", pourquoi: clean(a && a.pourquoi, 90) })).filter(a => a.titre && a.qui && a.pourquoi) : [];
   const local = [];
   if (f.employe) local.push({ titre: "Employé de la semaine", qui: f.employe.n, pourquoi: `${f.employe.exploits} exploit${f.employe.exploits > 1 ? "s" : ""} déclarés. Le balai envisage un selfie.` });
   return { faits: f, awards: awards.length ? awards : local, citation: clean(ok && o.citation, 120) || RECAP_CITATIONS[g.w % RECAP_CITATIONS.length],
@@ -241,11 +244,11 @@ async function postRecap(slot, data) {
   const [first] = await pipe([["SET", `colocops:recap:${slot.id}`, "1", "NX", "EX", 30 * 864e2]]);
   if (first !== "OK") return;
   const r = data.recap, w = weekForDate(slot.date), K = `colocops:w:${w}:log`;
-  const txt = `📊 Conseil d'administration : ${r.faits.taches.length}/${PERSON_COUNT} tâches validées${r.faits.employe ? `, employé de la semaine ${r.faits.employe.n}` : ""}. OKR de la semaine : ${r.okr}`;
-  await pipe([["LPUSH", K, JSON.stringify({ t: Date.now(), p: TEAM_AUTHOR, kind: "recap", txt: txt.slice(0, 220), to: null })], ["LTRIM", K, 0, 199], ["EXPIRE", K, 60 * 864e2]]);
+  const txt = `📊 Conseil d'administration : ${r.faits.taches.length}/${getHousehold().personCount} tâches validées${r.faits.employe ? `, employé de la semaine ${r.faits.employe.n}` : ""}. OKR de la semaine : ${r.okr}`;
+  await pipe([["LPUSH", K, JSON.stringify({ t: Date.now(), p: getHousehold().teamAuthor, kind: "recap", txt: txt.slice(0, 220), to: null })], ["LTRIM", K, 0, 199], ["EXPIRE", K, 60 * 864e2]]);
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "method" });
   if (!hasDb()) return res.status(503).json({ error: "nodb" });
@@ -294,3 +297,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: String(err && err.message || err) });
   }
 }
+
+export default workspaceRoute(handler);

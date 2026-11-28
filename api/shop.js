@@ -1,4 +1,5 @@
-import { isPerson } from "../public/household.mjs";
+import { workspaceRoute, recordFirstAction } from "../lib/workspaces.js";
+import { isPerson } from "../lib/workspace-context.js";
 // Courses partagées + essentiels à checker (onglet Facility).
 // POST {a, p, …} : trip {on} (« Je suis aux courses », 15 min) · add {txt} · buy {id} (bascule acheté) · del {id} · clear (efface les achetés)
 //                  ess {id, s:"ok"|"low"|"out"} · essadd {n, e?} · essdel {id}
@@ -15,7 +16,7 @@ const parseHash = arr => {
   return o;
 };
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!hasDb()) return res.status(503).json({ error: "nodb" });
@@ -68,6 +69,7 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(ess)) if (before.ess[k] !== JSON.stringify(v)) cmds.push(["HSET", "colocops:ess", k, JSON.stringify(v)]);
       for (const k of Object.keys(before.ess)) if (!ess[k]) cmds.push(["HDEL", "colocops:ess", k]);
       if (cmds.length && !await writeBasketAt(ledgerLength, Number(basketVersion || 0), cmds)) continue;
+      if (b.a === "add") await recordFirstAction();
       return res.json({ ok: true, trip, dup: !!r.dup, shop: Object.values(shop), ess: Object.values(ess) });
     }
     return res.status(409).json({ error: "retry" });
@@ -75,3 +77,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: String(err && err.message || err) });
   }
 }
+
+export default workspaceRoute(handler);

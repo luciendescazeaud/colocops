@@ -1,4 +1,5 @@
-import { PEOPLE, isPerson } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { getHousehold, isPerson } from "../lib/workspace-context.js";
 import { pipe, checkCode, body, hasDb, hobj } from "../lib/db.js";
 import { legacyCell, parisDate, weekForDate } from "../lib/week.js";
 import { tasksOf } from "../lib/swap.js";
@@ -70,6 +71,7 @@ const classifyWith = (question, options) => chat(
 );
 
 async function interpret(question, p, history) {
+  const { people: PEOPLE } = getHousehold();
   const providers = chatProviders();
   if (!providers.length) return { limited: "configuration" };
   const now = Date.now(), day = parisDate(now), minute = Math.floor(now / 60000);
@@ -124,6 +126,7 @@ async function testProviders() {
 }
 
 async function answerFor(request, p) {
+  const { people: PEOPLE } = getHousehold();
   switch (request.intent) {
     case "presence": {
       if (!["today", "tomorrow"].includes(request.day)) return { text: "Quelle soirée veux-tu vérifier, ce soir ou demain ?" };
@@ -171,7 +174,7 @@ async function answerFor(request, p) {
   }
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!checkCode(req)) return res.status(401).json({ error: "code" });
@@ -198,3 +201,5 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "unavailable" });
   }
 }
+
+export default workspaceRoute(handler);

@@ -8,35 +8,40 @@ Une application mobile pour organiser sa coloc. La version de démo s’appelle 
 - **Ops internes** regroupe les activités et les réparations.
 - **Assistant** répond à partir du planning et des courses. Un LLM facultatif ajoute la conversation libre et la lecture de tickets photo.
 
-## Créer sa copie
+## Essayer dans le navigateur
 
-1. Sur GitHub, clique **Use this template → Create a new repository**. Choisis un dépôt privé si tu souhaites y garder les réglages de ta coloc.
-2. Clone ton dépôt sur ta machine. Il faut Node.js 22 ou supérieur pour lancer les commandes de développement.
-3. Ouvre le dossier dans ton agent de code et colle ce message.
+L’accueil propose un exemple ou une démo personnalisée. Choisis **Ménage**, **Courses et dépenses** ou **Vie commune**, puis saisis le nom de la coloc et les pseudos. Pour le ménage, tu peux choisir une rotation chaque dimanche ou attribuer une tâche fixe à chacun. Les démos gardent les changements sur cet appareil.
 
-> Lis AGENTS.md et personnalise cette application pour ma coloc. Demande-moi le nom de l’app, nos pseudos, nos tâches de ménage et les salles de bain à faire tourner. Propose des réglages pour les choix que je n’ai pas encore faits. Mets la configuration à jour, lance les tests et montre-moi la démo à la taille d’un iPhone.
-
-Tu peux aussi éditer **public/coloc.mjs** directement. L’app accepte de **3 à 6 membres** avec un poste principal par personne. Chaque salle de bain peut tourner séparément. Les champs sont publics sur le site, utilise des pseudos. Après la première synchronisation, conserve l’ordre des membres et les identifiants des salles de bain.
-
-## Essayer en local
+Pour lancer l’app sur ta machine avec Node.js 22 ou supérieur :
 
 ```sh
-npm run config:sync
 npm run demo
 ```
 
-Ouvre **http://127.0.0.1:8780**, choisis un profil dans **Ma semaine**, puis ajoute un article dans **Facility**. Dans **Tickets et soldes**, ouvre **Ajouter un ticket** pour essayer le ticket fictif. Les changements de la démo restent dans le navigateur.
+Ouvre **http://127.0.0.1:8780**. Pour essayer un ticket fictif dans la démo, ouvre **Facility → Tickets et soldes → Ajouter un ticket**.
 
-`npm run dev` lance le serveur de test avec une base en mémoire et un LLM simulé. Il permet d’essayer la synchro entre deux sessions sans compte ni clé. Le code local par défaut est `demo-local`. `npm test` vérifie la configuration, la logique partagée et les parcours serveur avec des données fictives.
+## Créer une coloc partagée
 
-## Mettre en ligne pour sa coloc
+Ce parcours demande une installation avec sa propre base. Ensuite, les membres font tout depuis leur navigateur.
 
-1. Importe la copie GitHub dans un projet **Vercel** de ton compte. Choisis le préréglage **Other**. Le répertoire publié `public/` est déjà configuré.
-2. Crée une base **Upstash Redis** pour ce déploiement. Ajoute `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` dans les variables serveur du projet.
-3. Configure un `COLOC_CODE` long et aléatoire, puis redéploie. Garde ce code dans la coloc. Il contrôle l’accès aux données partagées. Chaque personne choisit son profil dans l’application.
-4. Sur iPhone, ouvre le site dans Safari et ajoute-le à l’écran d’accueil. Choisis deux profils sur deux appareils et vérifie qu’un article ajouté sur l’un apparaît sur l’autre après la synchronisation.
+1. Sur GitHub, crée une copie via **Use this template → Create a new repository**.
+2. Importe la copie dans **Vercel**, avec le préréglage **Other**. Le dossier publié `public/` est configuré.
+3. Connecte une base **Upstash Redis neuve et dédiée** via `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`.
+4. Renseigne `COLOC_SETUP_TOKEN` dans les variables serveur, avec une valeur aléatoire d’au moins 24 caractères au format URL-safe. Redéploie.
+5. Donne à la personne qui organise la coloc le lien `https://ton-site.example/start.html#creer=TON_JETON`. Elle configure l’espace et copie le lien personnel de chaque membre. Conserve le lien d’installation pour retrouver le profil organisateur.
+6. Chaque invité ouvre son lien pour rejoindre son profil. Sur iPhone, il peut ensuite ajouter le site à l’écran d’accueil.
 
-Chaque copie doit avoir sa propre base. Le dépôt Git et le fichier de configuration ne contiennent que des paramètres publics. Le fichier `.env.example` répertorie les noms des variables sans valeurs.
+Les liens donnent accès à un profil. Partage chaque lien uniquement avec la personne concernée. L’ordre des membres et les réglages initiaux sont fixés à la création de cette version. La page **Inviter tes colocs** permet à l’organisateur de retrouver les liens et les étapes du démarrage. Le suivi garde des horodatages et des numéros de profils dans la base de la coloc.
+
+Pour vérifier l’installation avec deux sessions et des services simulés, lance `npm run dev:onboarding` et ouvre le lien affiché. Choisis un défi, crée une coloc et ouvre le lien d’un membre dans une fenêtre de navigation privée. Le serveur de test repart à zéro à chaque arrêt.
+
+## Personnaliser la copie Git
+
+Pour modifier le thème, les salles de bain et les réglages par défaut, édite `public/coloc.mjs`, puis lance `npm run config:sync`. Les réglages de ce fichier sont publics. Utilise des pseudos.
+
+Tu peux aussi soumettre ce prompt à un agent de code : « Lis AGENTS.md. Aide-moi à régler le nom, les pseudos, les tâches et les salles de bain de notre coloc. Lance les tests et montre le résultat dans la démo. »
+
+Les installations déjà configurées dans le code peuvent garder le mode `COLOC_CODE`. Ce mode s’utilise sans `COLOC_SETUP_TOKEN`. En local, `npm run dev` utilise `demo-local` et des services simulés.
 
 ### Activer le LLM
 
@@ -50,10 +55,10 @@ Génère une paire de clés avec `node dev/vapid.mjs`. Renseigne `VAPID_PUBLIC_K
 
 ### Accès à la coloc
 
-Cette fonction est facultative. Si tu l’utilises, renseigne `ACCESS_QR`, `ACCESS_BOX1`, `ACCESS_BOX2` et leurs libellés facultatifs dans les variables serveur. Utilise une image en data URL pour le QR. Le code coloc est requis pour la consulter. Ne stocke ces informations dans aucun fichier du dépôt.
+Cette fonction est facultative. Si tu l’utilises, renseigne `ACCESS_QR`, `ACCESS_BOX1`, `ACCESS_BOX2` et leurs libellés facultatifs dans les variables serveur. Utilise une image en data URL pour le QR. Un profil autorisé est requis pour consulter ces informations. Ne stocke ces informations dans aucun fichier du dépôt.
 
 ## Développement
 
-Le front est statique et les fonctions sont en JavaScript. Le navigateur et le serveur utilisent la même configuration. Les blocs de logique de la démo sont mis à jour par `npm run browser:sync` lorsque les modules de `lib/` changent.
+Le front est statique et les fonctions sont en JavaScript. Le navigateur et le serveur utilisent la même configuration. Chaque installation par lien conserve sa configuration dans sa base dédiée. Les blocs de logique de la démo sont mis à jour par `npm run browser:sync` lorsque les modules de `lib/` changent.
 
 Le journal des tickets conserve les écritures et leurs annulations. Les montants sont calculés en centimes. Commun répartit la dépense entre tous les colocs, Partagé ajoute un produit au frigo, Perso laisse son coût à l’acheteur. La consommation est facultative.

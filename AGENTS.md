@@ -8,3 +8,7 @@ Ouvre ce dépôt dans un agent de code et donne-lui le prompt du README. Suis ce
 4. En cas de déploiement demandé, utilise un projet d’hébergement et une base dédiés à cette coloc. Le propriétaire renseigne les clés et le code d’accès dans les variables serveur.
 
 L’app fonctionne sans dépendance d’exécution. public/index.html porte l’interface. La configuration de public/coloc.mjs est lue par le navigateur et le serveur via public/household.mjs. Si tu modifies la logique partagée de lib/, lance npm run browser:sync avant les tests. Le mode démo utilise le stockage du navigateur. Le serveur dev simule Redis et le LLM. Le LLM peut proposer un brouillon de ticket ou d’achat, avec confirmation humaine avant toute écriture.
+
+## Parcours d’installation dans l’application
+
+Le lien d’installation configure une coloc dans une base dédiée. Les liens personnels ouvrent un profil. Le code serveur valide le profil lors des écritures. Teste la démo via npm run demo et la création suivie de l’invitation via npm run dev:onboarding. Les jetons de déploiement restent dans les variables serveur. Les parcours existants configurés dans le code suivent le mode COLOC_CODE.

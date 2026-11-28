@@ -9,6 +9,7 @@
   "scripts": {
     "demo": "node dev/server.mjs --demo",
     "dev": "node dev/server.mjs",
+    "dev:onboarding": "node dev/server.mjs --onboarding",
     "config:sync": "node dev/sync-config.mjs",
     "browser:sync": "node dev/sync-browser.mjs",
     "test": "node dev/sync-config.mjs --check && node dev/sync-browser.mjs --check && node dev/test.mjs"

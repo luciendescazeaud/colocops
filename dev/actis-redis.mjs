@@ -1,4 +1,3 @@
-import { PEOPLE_IDS } from "../public/household.mjs";
 // Simule le nettoyage des activités datées par le cron, sans Redis en local.
 export function runExpiryScript(args, run) {
   const [, keys, actis, votes, rsvps, ...rows] = args;
@@ -8,7 +7,7 @@ export function runExpiryScript(args, run) {
     if (run(["HGET", actis, id]) !== raw) continue;
     run(["HDEL", actis, id]);
     run(["HDEL", votes, id]);
-    run(["HDEL", rsvps, ...PEOPLE_IDS.map(p => `${id}|${p}`)]);
+    run(["HDEL", rsvps, ...[0, 1, 2, 3, 4, 5].map(p => `${id}|${p}`)]);
   }
   return 1;
 }

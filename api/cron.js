@@ -1,9 +1,10 @@
-import { TASK_NAMES as TASKS } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { getHousehold } from "../lib/workspace-context.js";
 // Un passage quotidien. Nettoie les actis et envoie les rappels choisis sur chaque appareil.
 import { pipe, hobj, hasDb } from "../lib/db.js";
 import { dayAt, parisDate, sundayCal, weekForDate } from "../lib/week.js";
 import { tasksOf } from "../lib/swap.js";
-import { SDB, sdbOf } from "../lib/sdb.js";
+import { sdbOf } from "../lib/sdb.js";
 import { dailyReminder, missingSoirs } from "../lib/reminders.js";
 import { PUSH_SETTINGS, notify, readSubs } from "../lib/push.js";
 import { expireActisCommand, isActiveActi } from "../lib/actis.js";
@@ -12,7 +13,7 @@ import { vapidKeys } from "../lib/webpush.js";
 const parse = raw => { try { return JSON.parse(raw); } catch { return null; } };
 const calKey = w => `colocops:w:${w}:cal`;
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "method" });
   const secret = process.env.CRON_SECRET;
@@ -39,6 +40,7 @@ export default async function handler(req, res) {
     const planning = day === 6 ? sundayCal(hobj(current), hobj(following)) : calendar;
     const dinnerByPerson = hobj(dinner), doneByPerson = hobj(done);
     const swaps = Object.values(hobj(rawSwaps)).map(parse).filter(Boolean);
+    const { taskNames: TASKS, bathrooms: SDB } = getHousehold();
     const plan = subs.flatMap(sub => {
       const p = sub.p, sdb = sdbOf(p, week), dinner = dinnerByPerson[p];
       const message = dailyReminder(sub.types, { day, dinner, availability: calendar[`${p}|${day}`],
@@ -57,3 +59,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "server" });
   }
 }
+
+export default workspaceRoute(handler, { cron: true });

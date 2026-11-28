@@ -32,6 +32,9 @@
     },
     "api/household.js": {
       "maxDuration": 40
+    },
+    "api/setup.js": {
+      "maxDuration": 10
     }
   },
   "crons": [

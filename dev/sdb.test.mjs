@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 process.env.KV_REST_API_URL = 'http://redis.test';
 process.env.KV_REST_API_TOKEN = 'test';
 process.env.COLOC_CODE = 'test-local';
-const { SDB, sdbOwner, sdbOf, sdbGroup } = await import('../lib/sdb.js');
+const { sdbOwner, sdbOf, sdbGroup } = await import('../lib/sdb.js');
+const { SDB } = await import("../public/household.mjs");
 const { default: stateApi } = await import('../api/state.js');
 const { currentWeek } = await import('../lib/db.js');
 

@@ -2,6 +2,7 @@ import { COLOC } from "./coloc.mjs";
 
 const label = (value, max = 60) => typeof value === "string" && value.trim() === value &&
   value.length > 0 && value.length <= max && !/[<>&"\u0000-\u001f]/.test(value);
+export const householdLabel = label;
 const icons = new Set(["broom", "trash", "meal", "sofa", "cart", "bath", "box", "home"]);
 
 export function validateHousehold(config) {
@@ -13,12 +14,18 @@ export function validateHousehold(config) {
     throw new Error("Renseigne de trois à six pseudos différents.");
   if (!Array.isArray(tasks) || tasks.length !== members.length ||
       tasks.some(task => !task || !label(task.name) || !label(task.role) || !icons.has(task.icon) ||
-        !Array.isArray(task.steps) || !task.steps.length || task.steps.some(step => !label(step, 180))))
-    throw new Error("Renseigne un poste par membre, avec un nom, un rôle, une icône et au moins une consigne.");
+        !Array.isArray(task.steps) || task.steps.some(step => !label(step, 180))))
+    throw new Error("Renseigne un poste par membre, avec un nom, un rôle et une icône.");
   if (!Number.isInteger(organizerTask) || organizerTask < 0 || organizerTask >= tasks.length)
     throw new Error("Choisis un poste valide pour l’organisation des activités.");
   if (!bathrooms || typeof bathrooms !== "object" || Array.isArray(bathrooms))
     throw new Error("Renseigne les salles de bain dans un objet, qui peut être vide.");
+  if (config.rotationStart !== undefined && !Number.isSafeInteger(config.rotationStart))
+    throw new Error("Vérifie la semaine de départ de la rotation.");
+  if (config.rotation !== undefined && !["weekly", "fixed"].includes(config.rotation))
+    throw new Error("Choisis une rotation hebdomadaire ou des postes fixes.");
+  if (config.focus !== undefined && !["tasks", "shopping", "shared"].includes(config.focus))
+    throw new Error("Choisis ce que vous voulez organiser en premier.");
   const assigned = new Set();
   for (const [key, room] of Object.entries(bathrooms)) {
     if (!/^[a-z][a-z0-9-]{0,23}$/.test(key) || !room || !label(room.name) ||
@@ -33,16 +40,22 @@ export function validateHousehold(config) {
   return config;
 }
 
-validateHousehold(COLOC);
+export function describeHousehold(config) {
+  validateHousehold(config);
+  const people = config.members;
+  const personCount = people.length;
+  const bathrooms = Object.fromEntries(Object.entries(config.bathrooms).map(([id, room]) =>
+    [id, { n: room.name, who: room.members }]));
+  return {
+    people, personCount, bathrooms, peopleIds: people.map((_, p) => p), teamAuthor: personCount,
+    taskNames: config.tasks.map(task => task.name), taskRoles: config.tasks.map(task => task.role),
+    organizerTask: config.organizerTask, rotation: config.rotation || "weekly", rotationStart: config.rotationStart || 0,
+    isPerson: p => Number.isInteger(p) && p >= 0 && p < personCount,
+    isBathroom: k => typeof k === "string" && Object.hasOwn(bathrooms, k)
+  };
+}
+
+const defaults = describeHousehold(COLOC);
 export { COLOC };
-export const PEOPLE = COLOC.members;
-export const PEOPLE_IDS = PEOPLE.map((_, index) => index);
-export const PERSON_COUNT = PEOPLE.length;
-export const TEAM_AUTHOR = PERSON_COUNT;
-export const TASK_NAMES = COLOC.tasks.map(task => task.name);
-export const TASK_ROLES = COLOC.tasks.map(task => task.role);
-export const ORGANIZER_TASK = COLOC.organizerTask;
-export const SDB = Object.fromEntries(Object.entries(COLOC.bathrooms).map(([id, room]) =>
-  [id, { n: room.name, who: room.members }]));
-export const isPerson = p => Number.isInteger(p) && p >= 0 && p < PERSON_COUNT;
-export const isBathroom = k => typeof k === "string" && Object.hasOwn(SDB, k);
+export const isPerson = defaults.isPerson;
+export const SDB = defaults.bathrooms;

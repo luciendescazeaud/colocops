@@ -6,6 +6,8 @@ import { runExpiryScript } from "./actis-redis.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = +(process.env.PORT || 8780);
 const demo = process.argv.includes("--demo");
+const onboarding = process.argv.includes("--onboarding");
+const localSetupToken = "installation-de-test-locale-012345";
 const PUBLIC = path.join(ROOT, "public"); // seul dossier servi (comme Vercel)
 
 // ---- Faux Upstash Redis (sous-ensemble des commandes utilisées)
@@ -63,6 +65,7 @@ if (!demo) http.createServer((req, res) => { let b = ""; req.on("data", d => b +
   res.end(JSON.stringify(cmds.map(c => { try { return { result: run(c) }; } catch (e) { return { error: e.message }; } })));
 }); }).listen(REDIS_PORT, "127.0.0.1");
 process.env.COLOC_CODE ||= "demo-local";
+if (onboarding) process.env.COLOC_SETUP_TOKEN = localSetupToken;
 process.env.KV_REST_API_URL = `http://127.0.0.1:${REDIS_PORT}`; process.env.KV_REST_API_TOKEN = "dev";
 
 // LLM simulé pour le développement. Le diagnostic et le scan n’utilisent aucune clé réelle.
@@ -112,7 +115,7 @@ const destinations = new Map(rewrites.map(({ source, destination }) => [source, 
 const handlers = {};
 for (const f of fs.readdirSync(path.join(ROOT, "api")).filter(f => f.endsWith(".js")))
   handlers["/api/" + f.replace(/\.js$/, "")] = (await import(path.join(ROOT, "api", f))).default;
-const types = { ".mjs": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json", ".js": "text/javascript", ".json": "application/json", ".md": "text/plain; charset=utf-8", ".svg": "image/svg+xml" };
+const types = { ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json", ".js": "text/javascript", ".json": "application/json", ".md": "text/plain; charset=utf-8", ".svg": "image/svg+xml" };
 http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname.startsWith("/api/")) {
@@ -132,4 +135,5 @@ http.createServer((req, res) => {
   res.setHeader("content-type", types[path.extname(p)] || "application/octet-stream"); res.setHeader("cache-control", "no-cache"); res.end(fs.readFileSync(p));
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`http://127.0.0.1:${PORT} · ${demo ? "démo sans API" : "Redis et LLM simulés"}`);
+  if (onboarding) console.log(`Installation de test · http://127.0.0.1:${PORT}/start.html#creer=${localSetupToken}`);
 });

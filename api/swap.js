@@ -1,4 +1,5 @@
-import { isPerson } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { isPerson } from "../lib/workspace-context.js";
 // Mode absent / échange de semaines.
 // POST {a:"swap", p, w} (w = semaine en cours ou suivante) · {a:"swapok", p, id} · {a:"swapdel", p, id}
 // Stockage : hash colocops:swaps (id → demande JSON). Lecture dans GET /api/state (champ "swaps").
@@ -8,7 +9,7 @@ import { applySwap } from "../lib/swap.js";
 
 const isP = isPerson;
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!hasDb()) return res.status(503).json({ error: "nodb" });
@@ -42,3 +43,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: String(err && err.message || err) });
   }
 }
+
+export default workspaceRoute(handler);

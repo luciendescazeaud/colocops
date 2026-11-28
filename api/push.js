@@ -1,9 +1,10 @@
-import { isPerson } from "../public/household.mjs";
+import { workspaceRoute } from "../lib/workspaces.js";
+import { isPerson } from "../lib/workspace-context.js";
 import { body, checkCode, hasDb, pipe } from "../lib/db.js";
 import { PUSH_SETTINGS, subField, validEndpoint, validSub, validTypes } from "../lib/push.js";
 import { vapidKeys } from "../lib/webpush.js";
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   if (!checkCode(req)) return res.status(401).json({ error: "code" });
   const keys = vapidKeys();
@@ -41,3 +42,5 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "unavailable" });
   }
 }
+
+export default workspaceRoute(handler);

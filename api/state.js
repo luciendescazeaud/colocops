@@ -1,5 +1,5 @@
-import { isBathroom, ORGANIZER_TASK, PEOPLE_IDS, TEAM_AUTHOR } from "../public/household.mjs";
-import { isPerson } from "../public/household.mjs";
+import { workspaceRoute, recordFirstAction } from "../lib/workspaces.js";
+import { getHousehold, isBathroom, isPerson } from "../lib/workspace-context.js";
 import { legacyCell, parisDate, sundayCal, weekDay, weekForDate } from "../lib/week.js";
 import { pipe, hobj, checkCode, body, hasDb, currentWeek } from "../lib/db.js";
 import { seedEss } from "../lib/shop.js";
@@ -14,7 +14,7 @@ const REACTS = ["bravo", "inspirant", "soutien", "scalable", "seche", "genant"];
 // Sondages : colocops:polls (id → {id, q, o:[options], by, src:"app"|"ai"|"auto", t, closed?}) ; votes colocops:pvotes ("<id>|<p>" → index)
 const pj = s => { try { return JSON.parse(s); } catch { return null; } };
 const okPollId = s => typeof s === "string" && /^[a-z0-9-]{4,30}$/.test(s);
-const okEid = s => typeof s === "string" && /^\d{10,14}-[0-9]$/.test(s) && +s.split("-")[1] <= TEAM_AUTHOR;
+const okEid = s => typeof s === "string" && /^\d{10,14}-[0-9]$/.test(s) && +s.split("-")[1] <= getHousehold().teamAuthor;
 
 const K = w => `colocops:w:${w}`;
 const isP = isPerson;
@@ -24,7 +24,7 @@ const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().
 const DINNER = ["oui", "non", "cuisine", "oui+1", "cuisine+1", "plus1"]; // "+1" cumulable ; "plus1" = ancien format (oui+1)
 const validDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d + "T12:00:00Z")) && new Date(d + "T12:00:00Z").toISOString().slice(0, 10) === d;
 const readSwaps = raw => { const o = []; for (let i = 1; i < (raw || []).length; i += 2) { try { const v = JSON.parse(raw[i]); if (v && v.id) o.push(v); } catch {} } return o; };
-const supplyOwner = (w, swaps) => owners(w, swaps)[ORGANIZER_TASK]; // Head of Supply Chain, échanges de semaines compris
+const supplyOwner = (w, swaps) => owners(w, swaps)[getHousehold().organizerTask]; // Head of Supply Chain, échanges de semaines compris
 const DK = d => `colocops:dinner:${d}`;
 const parisDay = parisDate;
 const okD = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && Math.abs(Date.parse(d) - Date.parse(parisDay())) <= 864e5;
@@ -36,7 +36,7 @@ async function writeEvening(date, p, mode, value) {
   return { prev, evening: { s, f } };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!hasDb()) return res.status(503).json({ error: "nodb" });
   if (!checkCode(req)) return res.status(401).json({ error: "code" });
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
         trip: pj(tripRaw),
         cmt: Object.entries(hobj(cmtRaw)).map(([id, txt]) => { const [eid, p, ts] = id.split("|"); return { id, eid, p: +p, ts: +ts, txt }; }).sort((x, y) => x.ts - y.ts),
         done: Object.fromEntries(Object.entries(hobj(done)).map(([k, v]) => [k, parse(v)]).filter(([, v]) => v)),
-        dinner: d ? { d, s: Object.fromEntries(Object.entries(hobj(din)).filter(([p]) => /^[0-4]$/.test(p))) } : null
+        dinner: d ? { d, s: Object.fromEntries(Object.entries(hobj(din)).filter(([p]) => /^[0-5]$/.test(p) && isPerson(+p))) } : null
       });
     }
 
@@ -180,6 +180,7 @@ export default async function handler(req, res) {
             const e = { t, p, kind: "done", txt: clean(b.txt, 120) || "✅ Tâche de la semaine faite", to: null };
             await pipe([["HSET", KD, String(p), JSON.stringify({ t, acks: [] })], ["EXPIRE", KD, 60 * 864e2],
                         ["LPUSH", KL, JSON.stringify(e)], ["LTRIM", KL, 0, 199], ["EXPIRE", KL, 60 * 864e2]]);
+            await recordFirstAction();
             return res.json({ ok: true, e });
           }
           const [list] = await pipe([["LRANGE", KL, 0, 199]]);
@@ -205,6 +206,7 @@ export default async function handler(req, res) {
           const { p, d } = b; const st = String(b.s || "");
           if (!isP(p) || !okD(d) || (st && !DINNER.includes(st))) return res.status(400).json({ error: "bad" });
           const { evening } = await writeEvening(d, p, b.sync === true ? "dinner" : "legacyDinner", st);
+          if (st) await recordFirstAction();
           return res.json(b.sync === true ? { ok: true, evening } : { ok: true });
         }
         case "badge": { // annonce d'un badge dans le fil, une seule fois par personne, badge et semaine
@@ -337,7 +339,7 @@ export default async function handler(req, res) {
           const [cur] = await pipe([["HGET", "colocops:actis", id]]);
           let o = null; try { o = JSON.parse(cur); } catch {}
           if (!isP(p) || !o || o.p !== p) return res.status(403).json({ error: "notyours" });
-          await pipe([["HDEL", "colocops:actis", id], ["HDEL", "colocops:votes", id], ["HDEL", "colocops:rsvps", ...PEOPLE_IDS.map(p => `${id}|${p}`)]]);
+          await pipe([["HDEL", "colocops:actis", id], ["HDEL", "colocops:votes", id], ["HDEL", "colocops:rsvps", ...getHousehold().peopleIds.map(p => `${id}|${p}`)]]);
           return res.json({ ok: true });
         }
         default:
@@ -349,3 +351,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: String(e && e.message || e) });
   }
 }
+
+export default workspaceRoute(handler);
