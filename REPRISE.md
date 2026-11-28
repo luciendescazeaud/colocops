@@ -14,16 +14,19 @@ Lot du 28/11/2026 sur la branche locale `installation-mal-configuree`, à partir
 - `npm run demo` : validation de la tâche de la semaine, ajout d’un article, ticket d’exemple validé et soldes recalculés.
 - `npm run dev:onboarding` avec deux sessions isolées (`127.0.0.1` pour l’organisateur, `localhost` pour l’invité) : création de la coloc, ouverture du lien de Jo, adhésion, ajout d’un article visible par l’organisateur. Le suivi affiche 1/2 à chaque étape.
 
-Écart constaté, antérieur à ce lot : dans **Facility → Courses**, le bouton **Ajouter** garde le focus dans le champ et `renderShop` diffère le rendu tant que ce champ a le focus. Le toast confirme l’ajout, mais la liste affiche « La liste est vide. » jusqu’à la sortie du champ. Le serveur enregistre bien l’article. Ce comportement touche aussi la démo et la première action d’un invité.
+Correctif suivant, commit « Afficher tout de suite l’article ajouté aux courses » de la même branche. Avant, dans **Facility → Courses**, le bouton **Ajouter** gardait le focus dans le champ et `renderShop` différait tout le rendu tant que ce champ avait le focus. Le toast confirmait l’ajout, mais la liste restait sur « La liste est vide. » jusqu’à la sortie du champ. Désormais, `public/index.html` réécrit seulement `#shopList` et `.essl` pendant la saisie (`shopListHtml`, `essListHtml`, `bindShopLists`), sans remplacer le champ ni fermer le clavier. Le reste de la carte se met à jour à la sortie du champ, comme avant.
 
-## Prochain lot · afficher tout de suite l’article ajouté
+- `npm test` : 82 tests verts. La logique reste dans `index.html` : aucun test automatique ne couvre ce rendu.
+- À 390 × 844, dans `npm run demo` : un article ajouté avec **Ajouter** apparaît aussitôt, le champ garde le focus et se vide.
+- À 390 × 844, dans `npm run dev:onboarding` avec deux sessions : Jo ajoute un article avec Entrée et le voit aussitôt. La case « acheté » de cette ligne fonctionne ensuite.
 
-1. Dans `public/index.html`, mettre à jour la liste de courses après un ajout sans fermer le clavier. Par exemple, ne différer que le remplacement du champ et réécrire la seule zone `.shl`.
-2. Couvrir le cas par un test si la logique sort de `index.html`, sinon le vérifier à la main.
-3. Lancer `npm test`. À 390 × 844, ajouter un article dans la démo et dans la session invitée de `npm run dev:onboarding` et vérifier qu’il apparaît sans quitter le champ.
+## Prochain lot · clarifier l’accueil et l’arrivée d’un invité
+
+1. Sur l’accueil, dire ce qu’on peut essayer tout de suite et à quoi sert l’espace partagé.
+2. Vérifier que le premier écran d’un invité lui dit dans quel foyer il arrive et quelle action il peut faire.
+3. Lancer `npm test`, puis vérifier à 390 × 844 l’accueil, la démo et l’arrivée d’un invité avec `npm run dev:onboarding`.
 
 ## Ensuite
 
-- Clarifier sur l’accueil ce qu’on peut essayer tout de suite et à quoi sert l’espace partagé. Vérifier que le premier écran d’un invité lui dit dans quel foyer il arrive et quelle action il peut faire.
 - Au moment de mesurer l’activation, distinguer l’arrivée sur le profil de la première action. Examiner le ticket validé comme première action dans le parcours courses et dépenses.
 - Avant publication, vérifier une copie fraîche, les données et métadonnées de l’historique et les instructions d’hébergement. La publication et le déploiement demandent l’accord du propriétaire du dépôt.

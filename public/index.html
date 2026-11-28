@@ -2955,23 +2955,43 @@ const ESS_LABEL={ok:"OK",low:"Manque",out:"Manque"}; // « low » (ancien « Bie
 let shopDraft="",essDraft="",shopShowDone=false,essEdit=false,shopPending=false;
 const shopFocused=()=>document.activeElement&&(document.activeElement.id==="shopIn"||document.activeElement.id==="essIn");
 const toMap=a=>Object.fromEntries((a||[]).map(x=>[x.id,x]));
-function renderShop(){
-  const box=$("#shopBody");if(!box)return;
-  if(shopFocused()){shopPending=true;return} // ne pas fermer le clavier
-  shopPending=false;
+// Zones de liste réécrites seules quand un champ garde le focus, pour laisser le clavier ouvert.
+function shopListHtml(){
   const todo=DB.shop.filter(x=>!x.bought).sort((a,b)=>a.t-b.t),done=DB.shop.filter(x=>x.bought).sort((a,b)=>b.bought.t-a.bought.t);
   const row=x=>`<div class="sh${x.bought?" ok":""}"><button class="shc" data-buy="${esc(x.id)}" aria-pressed="${!!x.bought}" aria-label="${x.bought?"Remettre sur la liste":"Marquer acheté"} : ${esc(x.txt)}">${x.bought?"✓":""}</button><div class="sht"><b>${esc(x.txt)}</b><small>${x.bought?`acheté par ${PEOPLE[x.bought.p]||"?"} · ${ago(x.bought.t)}`:`${x.ess?"essentiel · ":""}ajouté par ${PEOPLE[x.p]||"?"} · ${ago(x.t)}`}</small></div>${x.bought?"":`<button class="lnk del" data-sdel="${esc(x.id)}" aria-label="Retirer : ${esc(x.txt)}">${icon("x")}</button>`}</div>`;
+  return `<div class="shl">${todo.length?todo.map(row).join(""):`<p class="fine">La liste est vide.</p>`}</div>
+    ${done.length?`<div class="sh-foot"><button class="lnk" id="shopTog">${shopShowDone?"Masquer":"Voir"} les achetés (${done.length})</button><button class="lnk" id="shopClear">Effacer les achetés</button></div>${shopShowDone?`<div class="shl">${done.map(row).join("")}</div>`:""}`:""}`;
+}
+function essListHtml(){
+  const ess=DB.ess.slice().sort((a,b)=>ESS_STATUS.indexOf(b.s)-ESS_STATUS.indexOf(a.s)||a.n.localeCompare(b.n,"fr"));
+  return ess.map(e=>`<div class="es ${e.s}"><span class="ese">${icon(essIcon(e.n))}</span><div class="est"><b>${esc(e.n)}</b>${e.s!=="ok"&&e.by!=null?`<small>Manque · signalé par ${PEOPLE[e.by]} · ${ago(e.ts)}</small>`:""}</div>${essEdit?`<button class="lnk del" data-edel="${esc(e.id)}" aria-label="Retirer l'essentiel ${esc(e.n)}">Retirer</button>`:`<div class="seg" role="group" aria-label="État : ${esc(e.n)}">${["ok","out"].map(s=>{const on=s==="ok"?e.s==="ok":e.s!=="ok";return `<button class="${s}${on?" on":""}" data-ess="${esc(e.id)}" data-s="${s}" aria-pressed="${on}">${ESS_LABEL[s]}</button>`}).join("")}</div>`}</div>`).join("");
+}
+function bindShopLists(){
+  const tg=$("#shopTog");if(tg)tg.onclick=()=>{shopShowDone=!shopShowDone;renderShop()};
+  const cl=$("#shopClear");if(cl)cl.onclick=()=>shopAct({a:"clear"},"Articles achetés retirés de la liste.");
+  $$("#shopBody [data-buy]").forEach(b=>b.onclick=()=>{const x=DB.shop.find(y=>y.id===b.dataset.buy);shopAct({a:"buy",id:b.dataset.buy},x&&!x.bought?`${x.txt} marqué comme acheté.`:"Remis sur la liste.")});
+  $$("#shopBody [data-sdel]").forEach(b=>b.onclick=()=>shopAct({a:"del",id:b.dataset.sdel}));
+  $$("#essBody [data-ess]").forEach(b=>b.onclick=()=>{const e=DB.ess.find(y=>y.id===b.dataset.ess);if(!e||e.s===b.dataset.s)return;
+    if(b.dataset.s==="out"&&e.s!=="ok")return; // « Bientôt » historique = déjà « Manque »
+    shopAct({a:"ess",id:e.id,s:b.dataset.s},b.dataset.s==="ok"?`${e.n} : OK. Retiré de la liste.`:b.dataset.s==="out"?`${e.n} ajouté aux courses.`:`${e.n} : bientôt vide. Ajouté aux courses.`)});
+  $$("#essBody [data-edel]").forEach(b=>b.onclick=()=>shopAct({a:"essdel",id:b.dataset.edel}));
+}
+function renderShop(){
+  const box=$("#shopBody");if(!box)return;
+  if(shopFocused()){ // ne pas fermer le clavier : seules les listes changent
+    const sl=$("#shopList"),el=$("#essBody .essl");
+    if(sl)sl.innerHTML=shopListHtml();if(el)el.innerHTML=essListHtml();
+    bindShopLists();shopPending=true;return}
+  shopPending=false;
   const tr=tripNow(),mins=tr?Math.max(1,Math.round((Date.now()-tr.t)/60000)):0;
   box.innerHTML=`<div class="card">
     ${tr&&tr.p===me?`<div class="trip me"><span>Tu es aux courses (depuis ${mins} min). La liste reste partagée.</span><button class="btn btn-s btn-sm" id="tripEnd">J'ai fini</button></div>`
       :tr?`<div class="trip"><span><b>${PEOPLE[tr.p]}</b> est aux courses (depuis ${mins} min).</span></div>`
       :`<button class="btn trip-go" id="tripGo">${icon("cart")}Je suis aux courses</button>`}
     <div class="pl-row"><input class="in" id="shopIn" maxlength="80" placeholder="Ex : pâtes, lait, PQ…" autocomplete="off" aria-label="Article à ajouter"><button class="btn btn-v" id="shopGo">Ajouter</button></div>
-    <div class="shl">${todo.length?todo.map(row).join(""):`<p class="fine">La liste est vide.</p>`}</div>
-    ${done.length?`<div class="sh-foot"><button class="lnk" id="shopTog">${shopShowDone?"Masquer":"Voir"} les achetés (${done.length})</button><button class="lnk" id="shopClear">Effacer les achetés</button></div>${shopShowDone?`<div class="shl">${done.map(row).join("")}</div>`:""}`:""}
+    <div id="shopList">${shopListHtml()}</div>
   </div>`;
-  const ess=DB.ess.slice().sort((a,b)=>ESS_STATUS.indexOf(b.s)-ESS_STATUS.indexOf(a.s)||a.n.localeCompare(b.n,"fr"));
-  $("#essBody").innerHTML=`<div class="card"><div class="essl">${ess.map(e=>`<div class="es ${e.s}"><span class="ese">${icon(essIcon(e.n))}</span><div class="est"><b>${esc(e.n)}</b>${e.s!=="ok"&&e.by!=null?`<small>Manque · signalé par ${PEOPLE[e.by]} · ${ago(e.ts)}</small>`:""}</div>${essEdit?`<button class="lnk del" data-edel="${esc(e.id)}" aria-label="Retirer l'essentiel ${esc(e.n)}">Retirer</button>`:`<div class="seg" role="group" aria-label="État : ${esc(e.n)}">${["ok","out"].map(s=>{const on=s==="ok"?e.s==="ok":e.s!=="ok";return `<button class="${s}${on?" on":""}" data-ess="${esc(e.id)}" data-s="${s}" aria-pressed="${on}">${ESS_LABEL[s]}</button>`}).join("")}</div>`}</div>`).join("")}</div>
+  $("#essBody").innerHTML=`<div class="card"><div class="essl">${essListHtml()}</div>
     ${essEdit?`<div class="pl-row"><input class="in" id="essIn" maxlength="40" placeholder="Nouvel essentiel (ex : café)" autocomplete="off" aria-label="Nouvel essentiel"><button class="btn btn-v" id="essGo">Ajouter</button></div>`:""}
     <button class="lnk" id="essTog">${essEdit?"Terminé":"Modifier la liste"}</button></div>`;
   const si=$("#shopIn");si.value=shopDraft;si.oninput=()=>{shopDraft=si.value};
@@ -2979,16 +2999,9 @@ function renderShop(){
   si.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addShop()}});
   $("#shopGo").addEventListener("pointerdown",keepFieldFocus);$("#shopGo").onclick=addShop;
   const ei=$("#essIn");if(ei){ei.value=essDraft;ei.oninput=()=>{essDraft=ei.value};ei.onblur=si.onblur;ei.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addEss()}});$("#essGo").addEventListener("pointerdown",keepFieldFocus);$("#essGo").onclick=addEss}
-  const tg=$("#shopTog");if(tg)tg.onclick=()=>{shopShowDone=!shopShowDone;renderShop()};
-  const cl=$("#shopClear");if(cl)cl.onclick=()=>shopAct({a:"clear"},"Articles achetés retirés de la liste.");
   const tg2=$("#tripGo");if(tg2)tg2.onclick=()=>setTrip(true);const te=$("#tripEnd");if(te)te.onclick=()=>setTrip(false);
   $("#essTog").onclick=()=>{essEdit=!essEdit;renderShop()};
-  $$("#shopBody [data-buy]").forEach(b=>b.onclick=()=>{const x=DB.shop.find(y=>y.id===b.dataset.buy);shopAct({a:"buy",id:b.dataset.buy},x&&!x.bought?`${x.txt} marqué comme acheté.`:"Remis sur la liste.")});
-  $$("#shopBody [data-sdel]").forEach(b=>b.onclick=()=>shopAct({a:"del",id:b.dataset.sdel}));
-  $$("#essBody [data-ess]").forEach(b=>b.onclick=()=>{const e=DB.ess.find(y=>y.id===b.dataset.ess);if(!e||e.s===b.dataset.s)return;
-    if(b.dataset.s==="out"&&e.s!=="ok")return; // « Bientôt » historique = déjà « Manque »
-    shopAct({a:"ess",id:e.id,s:b.dataset.s},b.dataset.s==="ok"?`${e.n} : OK. Retiré de la liste.`:b.dataset.s==="out"?`${e.n} ajouté aux courses.`:`${e.n} : bientôt vide. Ajouté aux courses.`)});
-  $$("#essBody [data-edel]").forEach(b=>b.onclick=()=>shopAct({a:"essdel",id:b.dataset.edel}));
+  bindShopLists();
 }
 function addShop(){const txt=($("#shopIn").value||"").trim();if(txt.length<2)return toast("Écris ce qu'il faut acheter (ex : « pâtes »).","");
   const dup=DB.shop.some(x=>!x.bought&&x.txt.toLowerCase()===txt.toLowerCase());
