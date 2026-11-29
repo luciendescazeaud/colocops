@@ -57,7 +57,7 @@ export default async function setup(req, res) {
       const guest = memberFor(record, payload.invitation, "invite");
       if (guest === null || guest === 0) return res.status(403).json({ error: "invitation" });
       await observe("opened", guest);
-      if (payload.action === "preview") return res.json({ name: record.config.name, profile: record.config.members[guest] });
+      if (payload.action === "preview") return res.json({ name: record.config.name, profile: record.config.members[guest], focus: record.config.focus });
       await observe("joined", guest);
       return res.json(sessionResponse(record, guest));
     }

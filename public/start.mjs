@@ -1,6 +1,6 @@
 import { COLOC } from "./household.mjs";
 import { PURPOSES, defaultTasks, makeSetupConfig } from "./setup-model.mjs";
-import { appLink, savePreview, saveSession, setupRequest } from "./onboarding-client.mjs";
+import { appLink, purposeAction, savePreview, saveSession, setupRequest } from "./onboarding-client.mjs";
 
 const app = document.querySelector("#setup");
 const params = new URLSearchParams(location.search);
@@ -182,8 +182,11 @@ async function showGuest() {
       `<div class="actions">${link("Essayer la démo", sampleLink)}</div>`);
     return;
   }
-  screen(preview.name, `Ce lien t’ouvre le profil de ${preview.profile}.`,
-    `<div class="actions">${button("Rejoindre la coloc", 'id="join" class="primary"')}</div>`);
+  const action = purposeAction(preview.focus);
+  screen(`Rejoindre ${preview.name}`, `Ce lien est celui de ${preview.profile}. Tu arriveras directement sur ton profil, sans compte ni mot de passe.`,
+    `${action ? `<p class="next-step"><strong>Pour commencer</strong>${esc(action)}</p>` : ""}
+    <div class="actions">${button(`Rejoindre en tant que ${preview.profile}`, 'id="join" class="primary"')}</div>
+    <p class="hint">Ce n’est pas toi ? Demande ton propre lien à la personne qui t’a invité.</p>`);
   get("#join").onclick = async () => {
     const join = get("#join");
     join.disabled = true;
@@ -283,13 +286,23 @@ async function start() {
       ${state.member === 0 ? link("Inviter mes colocs", "/start.html?inviter=1") : ""}
     </div>`, { focus:false });
   } else if (state.status === "join_required" || state.status === "setup_required") {
-    screen("Bienvenue dans ColocOps", "Pour créer ta coloc, ouvre ton lien d’installation. Pour rejoindre une coloc, ouvre le lien de ton profil.",
-      `<div class="actions">${link("Essayer la démo", sampleLink, true)}</div>`, { focus:false });
+    screen("Bienvenue dans ColocOps", "Cet espace réunit les membres d’une coloc : chacun a son profil et voit les mêmes tâches, courses et soirs.",
+      `<ul class="paths">
+        <li><strong>Tu as reçu un lien de ton coloc ?</strong>Ouvre-le depuis ton téléphone pour arriver sur ton profil.</li>
+        <li><strong>Tu installes la coloc ?</strong>Ouvre le lien d’installation que tu as préparé.</li>
+      </ul>
+      <div class="actions">${link("Visiter l’exemple", sampleLink, true)}</div>
+      <p class="hint">L’exemple montre une coloc fictive. Rien n’est enregistré sur le serveur.</p>`, { focus:false });
   } else {
     const legacy = state.status === "legacy" ? link("Ouvrir l’espace partagé", "/#semaine") : "";
-    screen("Organise ta coloc", "Regarde l’exemple ou prépare ta propre démo. Les changements de la démo restent sur cet appareil.",
-      `<div class="actions">${button("Configurer ma démo", 'class="primary" id="local"')}
-      ${link("Essayer l’exemple", sampleLink)}${legacy}</div>`, { focus:false });
+    screen("Organise ta coloc", "Ménage, courses et soirs au même endroit. Essaie tout de suite, sans compte.",
+      `<ul class="paths">
+        <li><strong>Ta démo</strong>Choisis un usage et vos prénoms : l’app se règle en une minute.</li>
+        <li><strong>L’exemple</strong>Une coloc fictive déjà remplie, pour voir chaque écran.</li>
+      </ul>
+      <div class="actions">${button("Configurer ma démo", 'class="primary" id="local"')}
+      ${link("Visiter l’exemple", sampleLink)}${legacy}</div>
+      <p class="hint">La démo reste sur cet appareil. Pour partager la coloc entre vos téléphones, il faut installer un espace partagé.</p>`, { focus:false });
     get("#local").onclick = () => begin(true);
   }
 }

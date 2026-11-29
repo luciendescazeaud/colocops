@@ -124,7 +124,8 @@ try {
   const jo = invitations.find(invite => invite.name === "Jo");
 
   const preview = await call("/api/setup", { body: { action: "preview", invitation: jo?.token } });
-  check("l’invité voit sa coloc et son profil", preview.data.name === draft.name && preview.data.profile === "Jo", JSON.stringify(preview.data));
+  check("l’invité voit sa coloc, son profil et l’usage choisi",
+    preview.data.name === draft.name && preview.data.profile === "Jo" && preview.data.focus === draft.focus, JSON.stringify(preview.data));
   check("un lien d’invitation modifié est refusé", (await call("/api/setup", { body: { action: "preview", invitation: jo?.token + "x" } })).code === 403);
   const joined = await call("/api/setup", { body: { action: "join", invitation: jo?.token } });
   const guest = joined.data.token;

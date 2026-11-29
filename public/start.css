@@ -72,3 +72,7 @@ details summary { min-height: 44px; cursor: pointer; line-height: 44px; }
 .checklist span { margin-top: 3px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
 .panel > .hint { margin-top: 16px; }
 code { font-size: .92em; overflow-wrap: anywhere; }
+.paths { display: grid; gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+.paths li, .next-step { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.45; color: var(--muted); font-size: 15px; }
+.paths strong, .next-step strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 16px; }
+.next-step { margin-top: 22px; background: #f5efff; border-color: #ddd0f7; }

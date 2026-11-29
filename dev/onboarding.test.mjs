@@ -83,7 +83,7 @@ test("installation, liens personnels et étapes mesurées sur trois membres", as
   assert.equal((await request(setup, { action:"preview", invitation:invite.token + "x" })).code, 403);
   assert.equal((await request(state, null, invite.token, { w })).code, 401);
   assert.deepEqual((await request(setup, { action:"preview", invitation:invite.token })).data,
-    { name:"Maison des Lilas", profile:"Jo" });
+    { name:"Maison des Lilas", profile:"Jo", focus:"tasks" });
   const guest = (await request(setup, { action:"join", invitation:invite.token })).data;
   assert.equal(guest.member, 2);
   assert.equal((await request(setup, null, guest.token, { view:"owner" })).code, 403);

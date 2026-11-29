@@ -109,6 +109,9 @@ h3.sec{font-size:18px;line-height:24px;font-weight:600;margin:26px 0 8px}
 .card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 1px 3px #1118270f;border:1px solid #11182714}
 .banner{border-radius:14px;padding:12px 14px;font-size:13px;margin:16px 0;line-height:1.4}
 .banner.demo{background:#fef3c7;color:#78350f;border:1px solid #fde68a}
+.banner.welcome{display:grid;gap:6px;justify-items:start;background:#f5efff;color:#3b2a5c;border:1px solid #ddd0f7;font-size:14px}
+.banner.welcome h3{margin:0;font-size:16px;color:var(--ink,#191626)}
+.banner.welcome p{margin:0}
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .who button{border:1px solid #1118271f;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--ink);text-align:left}
 .who button b{display:block;font-size:16px}
@@ -860,7 +863,7 @@ body:has(.tab[data-tab="vitrine"].on){background:var(--bg)}
 
 <script type="module">
 import { describeHousehold } from "./household.mjs";
-import { appEntry, purposeRoute, setupRequest } from "./onboarding-client.mjs";
+import { appEntry, purposeAction, purposeRoute, setupRequest } from "./onboarding-client.mjs";
 
 const entry = await appEntry();
 if (entry) {
@@ -3665,6 +3668,20 @@ function markFirstValue(){
   setupRequest({action:"first_value"},{token:code}).then(result=>{if(result.ok)S.set(key,"1")})
     .finally(()=>{reportingValue=false});
 }
+// Premier écran d’un membre en mode partagé : la coloc, son profil et l’action pour commencer.
+function renderWelcome(){
+  if(entry.mode!=="managed"||!isPerson(me))return;
+  const key="colocops-welcome:"+entry.id+":"+me,action=purposeAction(COLOC.focus);
+  if(S.get(key)||!action)return;
+  const tab=$('.tab[data-tab="'+purposeRoute(COLOC.focus).slice(1)+'"]'),anchor=tab&&tab.querySelector(".workspace-title");
+  if(!anchor||$("#welcome"))return;
+  const box=document.createElement("section");
+  box.id="welcome";box.className="banner welcome";box.setAttribute("aria-labelledby","welcomeTitle");
+  box.innerHTML=`<h3 id="welcomeTitle">Bienvenue chez ${esc(COLOC.name)}, ${esc(PEOPLE[me])}</h3><p>${esc(action)}</p><button class="btn btn-s btn-sm" type="button">Compris</button>`;
+  box.querySelector("button").onclick=()=>{S.set(key,"1");box.remove()};
+  anchor.insertAdjacentElement("afterend",box);
+}
+renderWelcome();
 let visibleRoute="";
 function showTab(){
   const r=route(),canonical='#'+r.tab+(r.part?'/'+r.part:'');

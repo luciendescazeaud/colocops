@@ -1,9 +1,12 @@
 import { COLOC, householdLabel, validateHousehold } from "./household.mjs";
 
 export const PURPOSES = [
-  { id: "tasks", title: "Répartir le ménage", description: "Chacun voit sa tâche de la semaine.", route: "#semaine" },
-  { id: "shopping", title: "Gérer les courses et dépenses", description: "Une liste commune, des tickets et des soldes.", route: "#facility" },
-  { id: "shared", title: "Organiser la vie commune", description: "Un planning pour les dîners et les présences.", route: "#coloc" }
+  { id: "tasks", title: "Répartir le ménage", description: "Chacun voit sa tâche de la semaine.", route: "#semaine",
+    action: "Ta tâche de la semaine est ici. Marque-la comme faite quand c’est fini." },
+  { id: "shopping", title: "Gérer les courses et dépenses", description: "Une liste commune, des tickets et des soldes.", route: "#facility",
+    action: "Ajoute ce qui manque à la liste commune. Tes colocs le voient tout de suite." },
+  { id: "shared", title: "Organiser la vie commune", description: "Un planning pour les dîners et les présences.", route: "#coloc",
+    action: "Indique les soirs où tu dînes à la maison pour que chacun puisse s’organiser." }
 ];
 
 export function defaultTasks(count) {

@@ -16,6 +16,7 @@ export const sessionToken = () => read(SESSION_KEY)?.token || "";
 export const saveSession = token => save(SESSION_KEY, { token });
 export const savePreview = (id, config) => save(PREVIEW_KEY, { id, config });
 export const purposeRoute = focus => PURPOSES.find(purpose => purpose.id === focus)?.route || "#semaine";
+export const purposeAction = focus => PURPOSES.find(purpose => purpose.id === focus)?.action || "";
 
 export async function setupRequest(payload, { owner = false, token = sessionToken() } = {}) {
   const abort = new AbortController();
