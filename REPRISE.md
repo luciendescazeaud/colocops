@@ -6,12 +6,7 @@ Priorités du propriétaire au 29/11/2026 : d’abord un dépôt propre, ensuite
 
 ## Branches
 
-Dépôt local sans remote. `main` est à `a48fa1b`. Les lots suivants sont empilés sur des branches locales non fusionnées :
-
-- `installation-mal-configuree` : message **Installation à terminer** quand le jeton est mal formé ou la base absente, puis affichage immédiat d’un article ajouté aux courses.
-- `repo-propre`, partie de la branche précédente : nettoyage du dépôt et `npm run simulate:install`.
-
-La fusion dans `main` attend l’accord du propriétaire.
+Dépôt local, distinct de `bagneops`, sans remote. Le 29/11/2026, avec l’accord du propriétaire, `main` a avancé en avance rapide jusqu’à `caf7c48`. Il contient le message **Installation à terminer**, l’affichage immédiat d’un article ajouté aux courses, le nettoyage du dépôt et `npm run simulate:install`. Les branches `installation-mal-configuree` et `repo-propre` sont entièrement fusionnées et peuvent être supprimées. Ouvrir une branche par nouveau lot à partir de `main`.
 
 ## Dernier état vérifié
 
@@ -42,7 +37,6 @@ Limites : la simulation passe par le serveur local, qui reprend les réécriture
 ## Décisions pour le propriétaire avant publication
 
 - Les commits portent le nom et l’adresse e-mail personnelle de l’auteur. Ils deviendront publics avec le dépôt. Les garder, ou réécrire l’auteur avant la première publication.
-- Fusionner les branches locales dans `main`.
 - Valider un premier déploiement réel sur un projet d’hébergement et une base dédiés, avec les clés saisies par le propriétaire.
 
 ## Ensuite
