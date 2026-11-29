@@ -8,14 +8,13 @@ Priorités du propriétaire au 29/11/2026 : d’abord un dépôt propre, ensuite
 
 - Dépôt Git distinct de `bagneops`. Il est publié en **privé** sur GitHub, à `luciendescazeaud/colocops`, depuis le 29/11/2026. Seule `main` y est poussée. Le passage en public et en template attend l’accord du propriétaire.
 - Avant le premier push, avec l’accord du propriétaire, l’auteur de tous les commits a été réécrit avec l’adresse noreply GitHub. Le contenu des commits n’a pas changé. La configuration Git locale du dépôt utilise désormais cette adresse.
-- `main` (`9a275b2`, identique à `origin/main`) contient le message **Installation à terminer**, l’affichage immédiat d’un article ajouté aux courses, le nettoyage du dépôt et `npm run simulate:install`. Les branches fusionnées ont été supprimées.
-- Le lot en cours est sur la branche locale `accueil-invite`, non poussée et non fusionnée.
+- `main`, identique à `origin/main`, contient tous les lots : le message **Installation à terminer**, l’affichage immédiat d’un article ajouté aux courses, le nettoyage du dépôt, `npm run simulate:install`, puis l’accueil et l’arrivée d’un invité. Le dernier lot a été fusionné et poussé le 29/11/2026 avec l’accord du propriétaire. Aucune autre branche n’existe.
 
 Ouvrir une branche par lot à partir de `main`. Ne pousser ou fusionner qu’avec l’accord du propriétaire.
 
 ## Dernier état vérifié
 
-Lot du 29/11/2026 sur `accueil-invite`, commit « Clarifier l’accueil et l’arrivée d’un invité ».
+Lot du 29/11/2026, commit « Clarifier l’accueil et l’arrivée d’un invité », fusionné dans `main`.
 
 - `public/setup-model.mjs` donne à chaque usage une phrase d’action, exposée par `purposeAction` dans `public/onboarding-client.mjs`. L’aperçu d’invitation (`api/setup.js`) renvoie aussi l’usage choisi.
 - `public/start.mjs` :
@@ -35,10 +34,9 @@ Limites : la simulation passe par le serveur local, qui reprend les réécriture
 
 ## Prochain lot · mesurer la première action
 
-1. Faire relire et fusionner `accueil-invite` dans `main` par le propriétaire.
-2. Dans le suivi du démarrage, distinguer l’arrivée sur le profil de la première action. Examiner le ticket validé comme première action dans le parcours courses et dépenses.
-3. Vérifier à 390 × 844 l’encart de bienvenue pour les usages ménage et vie commune.
-4. Lancer `npm test` et `npm run simulate:install`.
+1. Dans le suivi du démarrage, distinguer l’arrivée sur le profil de la première action. Examiner le ticket validé comme première action dans le parcours courses et dépenses.
+2. Vérifier à 390 × 844 l’encart de bienvenue pour les usages ménage et vie commune.
+3. Lancer `npm test` et `npm run simulate:install`.
 
 ## Décisions pour le propriétaire avant publication publique
 
