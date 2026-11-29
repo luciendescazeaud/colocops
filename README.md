@@ -37,9 +37,11 @@ Si un réglage manque ou si le jeton est mal formé, l’accueil et le lien d’
 
 Pour vérifier l’installation avec deux sessions et des services simulés, lance `npm run dev:onboarding` et ouvre le lien affiché. Choisis un défi, crée une coloc et ouvre le lien d’un membre dans une fenêtre de navigation privée. Le serveur de test repart à zéro à chaque arrêt. Pour voir le message d’un jeton mal formé, lance `COLOC_SETUP_TOKEN=trop-court npm run dev`.
 
+Pour rejouer ces étapes sans navigateur, lance `npm run simulate:install`. Le script copie la dernière révision commitée, génère le jeton avec la commande ci-dessus, puis vérifie le jeton mal formé, la création, l’invitation et la première action d’un invité. Il utilise une base simulée et ne contacte aucun service externe.
+
 ## Personnaliser la copie Git
 
-Pour modifier le thème, les salles de bain et les réglages par défaut, édite `public/coloc.mjs`, puis lance `npm run config:sync`. Les réglages de ce fichier sont publics. Utilise des pseudos.
+Pour modifier le thème, les salles de bain et les réglages par défaut, édite `public/coloc.mjs`, puis lance `npm run config:sync`. Les réglages de ce fichier sont publics. Utilise des pseudos. Pour régénérer les icônes après un changement de marque, lance `python3 dev/mkicons.py public` sur un Mac où Google Chrome est installé.
 
 Tu peux aussi soumettre ce prompt à un agent de code : « Lis AGENTS.md. Aide-moi à régler le nom, les pseudos, les tâches et les salles de bain de notre coloc. Lance les tests et montre le résultat dans la démo. »
 
@@ -57,7 +59,7 @@ Génère une paire de clés avec `node dev/vapid.mjs`. Renseigne `VAPID_PUBLIC_K
 
 ### Accès à la coloc
 
-Cette fonction est facultative. Si tu l’utilises, renseigne `ACCESS_QR`, `ACCESS_BOX1`, `ACCESS_BOX2` et leurs libellés facultatifs dans les variables serveur. Utilise une image en data URL pour le QR. Un profil autorisé est requis pour consulter ces informations. Ne stocke ces informations dans aucun fichier du dépôt.
+Cette fonction est facultative. Si tu l’utilises, renseigne `ACCESS_QR`, `ACCESS_BOX1`, `ACCESS_BOX2` et leurs libellés facultatifs dans les variables serveur. Utilise une image en data URL pour le QR : sur un Mac, `node dev/qr-env.mjs chemin/vers/qr.png` la prépare. Un profil autorisé est requis pour consulter ces informations. Ne stocke ces informations dans aucun fichier du dépôt.
 
 ## Développement
 

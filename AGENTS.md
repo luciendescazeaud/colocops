@@ -6,7 +6,7 @@ Pour reprendre le développement du template, lis [REPRISE.md](REPRISE.md) et le
 
 Garde les exemples fictifs. Les réglages saisis à l’installation vivent dans la base dédiée. Les codes et les clés vivent dans les variables serveur et le contexte spécifique au foyer reste dans sa configuration privée. Un module facultatif se charge uniquement quand sa configuration est présente. Le navigateur reçoit uniquement les paramètres publics dont il a besoin.
 
-Avant une publication, vérifie les instructions depuis une copie fraîche avec `npm test` et `npm run demo`. Demande l’autorisation du propriétaire avant de publier ou de déployer.
+Avant une publication, vérifie les instructions depuis une copie fraîche avec `npm test`, `npm run demo` et `npm run simulate:install`. Demande l’autorisation du propriétaire avant de publier ou de déployer.
 
 ## Personnaliser l’application
 
