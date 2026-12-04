@@ -3,7 +3,7 @@ import test from "node:test";
 import { assertReference, referenceAsPrediction, scoreReceipt } from "./evals/receipt-scores.mjs";
 
 const reference = {
-  id: "R01", date: "2026-01-01", magasin: "Intermarché", total: 225,
+  id: "R01", date: "2026-01-01", magasin: "Épicerie Exemple", total: 225,
   lignes: [
     { brut: "AIL BLANC VRAC", nom: "Ail blanc", alias: ["Ail"], prix: 60, remise: 0, poids: 30, categorie: "partage" },
     { brut: "AIL BLANC VRAC", nom: "Ail blanc", alias: ["Ail"], prix: 40, remise: 0, poids: 20, categorie: "partage" },

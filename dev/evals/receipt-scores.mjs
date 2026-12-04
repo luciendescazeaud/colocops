@@ -88,7 +88,7 @@ export function scoreReceipt(reference, prediction) {
 }
 
 export function assertReference(ref, id) {
-  if (ref.id !== id || ref.magasin !== "Intermarché" || typeof ref.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ref.date) ||
+  if (ref.id !== id || typeof ref.magasin !== "string" || !ref.magasin.trim() || typeof ref.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ref.date) ||
       !receiptMoneyOk(ref.total) || !Array.isArray(ref.lignes) || ref.lignes.length === 0) throw new Error(`${id} : référence invalide`);
   for (const line of ref.lignes) {
     if (!line.brut || !receiptMoneyOk(line.prix) || !receiptMoneyOk(line.remise) || line.remise > line.prix ||

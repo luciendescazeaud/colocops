@@ -229,8 +229,8 @@ test("scan : un écart déclenche le fournisseur de secours", async t => {
 
 test("mémoire ticket : RTA devient Lardons avec le même libellé et la même enseigne", () => {
   const line = { brut: "RTA", nom: "Article non identifié", prix: 2.15, quantite: 1, a_verifier: true, categorie: "perso" };
-  const data = { magasin: "Intermarché", date: "2026-11-24", total: 4.30, lignes: [line, { ...line, brut: "RTA BBQ" }] };
-  const ticket = { magasin: "INTERMARCHE", lignes: [{ brut: "rta", nom: "Lardons", prix: 420, categorie: "perso" }] };
+  const data = { magasin: "Épicerie Exemple", date: "2026-11-24", total: 4.30, lignes: [line, { ...line, brut: "RTA BBQ" }] };
+  const ticket = { magasin: "EPICERIE EXEMPLE", lignes: [{ brut: "rta", nom: "Lardons", prix: 420, categorie: "perso" }] };
   const draft = receiptApplyNames(receiptFromExtraction(data, []), [ticket]);
   assert.deepEqual(draft.lignes.map(x => [x.nom, x.prix, x.categorie, x.a_verifier]), [
     ["Lardons", 215, "partage", true], ["Article non identifié", 215, "perso", true]

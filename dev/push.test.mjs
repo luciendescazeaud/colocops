@@ -168,7 +168,6 @@ test('chaque téléphone reçoit ses rappels après son accord et une seule fois
   assert.equal((await cron()).data.sent, 2);
   assert.equal(deliveries.length, 2);
   assert.match(deliveries[0].payload.body, /soirs.*cette semaine/);
-  assert.doesNotMatch(deliveries[0].payload.body, /Bagne/i);
   assert.match(deliveries[1].payload.title, /dînes/);
   assert.equal((await cron()).data.sent, 0);
   assert.deepEqual([...db.get('colocops:push').keys()], ['ancien']);

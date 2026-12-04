@@ -6,7 +6,7 @@ Priorités du propriétaire au 29/11/2026 : d’abord un dépôt propre, ensuite
 
 ## Dépôt et branches
 
-- Dépôt Git distinct de `bagneops`. Il est publié en **privé** sur GitHub, à `luciendescazeaud/colocops`, depuis le 29/11/2026. Seule `main` y est poussée. Le passage en public et en template attend l’accord du propriétaire.
+- Dépôt Git autonome, sans historique commun avec l’instance d’origine. Il est publié en **privé** sur GitHub depuis le 29/11/2026. Seule `main` y est poussée. Le passage en public et en template attend l’accord du propriétaire.
 - Avant le premier push, avec l’accord du propriétaire, l’auteur de tous les commits a été réécrit avec l’adresse noreply GitHub. Le contenu des commits n’a pas changé. La configuration Git locale du dépôt utilise désormais cette adresse.
 - `main`, identique à `origin/main`, contient tous les lots : le message **Installation à terminer**, l’affichage immédiat d’un article ajouté aux courses, le nettoyage du dépôt, `npm run simulate:install`, puis l’accueil et l’arrivée d’un invité. Le dernier lot a été fusionné et poussé le 29/11/2026 avec l’accord du propriétaire. Aucune autre branche n’existe.
 
