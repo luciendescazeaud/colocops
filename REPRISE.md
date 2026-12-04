@@ -12,6 +12,13 @@ Priorités du propriétaire au 29/11/2026 : d’abord un dépôt propre, ensuite
 
 Ouvrir une branche par lot à partir de `main`. Ne pousser ou fusionner qu’avec l’accord du propriétaire.
 
+## Lot du 04/12/2026 · installation sans développeur
+
+- Commit « Guider l’installation pour une coloc sans développeur » : README réécrit pour un non-développeur (comptes, clics, jeton sans terminal, saisie manuelle, Mistral payant et Gemini gratuit sous conditions, « Ça ne marche pas »). Mentions de l’instance d’origine retirées des tests et de la passation.
+- Vérifié : gitleaks sur tout l’historique (un faux positif, `public/index.html:1533`), `npm test` 82 verts, `npm run simulate:install` sans écart.
+- Non vérifié : libellés exacts de Vercel, noms des variables injectées par l’intégration Upstash, compatibilité de Gemini avec ColocOps, parcours réel depuis un compte extérieur.
+- Première action suivante : observer l’installation par deux colocs extérieures et noter où elles bloquent.
+
 ## Dernier état vérifié
 
 Lot du 29/11/2026, commit « Clarifier l’accueil et l’arrivée d’un invité », fusionné dans `main`.
